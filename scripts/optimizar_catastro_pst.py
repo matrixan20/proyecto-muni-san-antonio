@@ -7,6 +7,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
+from validar_telefonos import validar_telefonos_multiples, TIENE_PHONENUMBERS
 
 try:
     pd.set_option("future.no_silent_downcasting", True)
@@ -95,32 +96,8 @@ def validar_rut(val):
     return f"{cuerpo_fmt}-{dv}", None
 
 def normalizar_telefonos(val):
-    """Normaliza celulares (+569XXXXXXXX) y fijos chilenos de 9 dígitos (+5635..., +562..., +5644...)."""
-    s = limpiar_texto_una_linea(val)
-    if not s:
-        return None, None
-    candidatos = re.split(r"[/,;|\n]+|(?=\(56\))|(?=\+56)", s)
-    validos, invalidos = [], []
-    for cand in candidatos:
-        cand = cand.strip()
-        if not cand:
-            continue
-        dig = re.sub(r"\D", "", cand)
-        if not dig:
-            continue
-        if len(dig) == 11 and dig.startswith("56") and dig[2] in ("9", "2", "3", "4", "5", "6", "7"):
-            num = f"+{dig}"
-            if num not in validos:
-                validos.append(num)
-        elif len(dig) == 9 and dig[0] in ("9", "2", "3", "4", "5", "6", "7"):
-            num = f"+56{dig}"
-            if num not in validos:
-                validos.append(num)
-        else:
-            invalidos.append(cand)
-    tel_final = " / ".join(validos) if validos else None
-    alerta = f"TELEFONO_REVISAR ({' | '.join(invalidos)})" if invalidos else None
-    return tel_final, alerta
+    """Delega en el validador compartido con libphonenumber (soporta fijos y regla de 8 dígitos +569)."""
+    return validar_telefonos_multiples(val, permitir_fijos=True)
 
 def limpiar_correos(val):
     s = limpiar_texto_una_linea(val)
@@ -436,6 +413,8 @@ def optimizar_catastro():
             "Coloca 'CATASTRO PST 2026.xlsx' dentro de datos/entrada/ y vuelve a ejecutar."
         )
 
+    motor_tel = "Google libphonenumber (phonenumbers)" if TIENE_PHONENUMBERS else "Fallback regex (instala: pip install phonenumbers)"
+    print(f"[INFO] Validador telefónico activo: {motor_tel}")
     wb_in = openpyxl.load_workbook(ARCHIVO_ENTRADA, data_only=False)
     idx_emp = cargar_referencia_emprendedores(ARCHIVO_BD_EMPRENDEDORES)
     if idx_emp:

@@ -2,6 +2,7 @@ import re
 import unicodedata
 from pathlib import Path
 import pandas as pd
+from validar_telefonos import validar_telefono_unico, TIENE_PHONENUMBERS
 
 try:
     pd.set_option("future.no_silent_downcasting", True)
@@ -9,10 +10,13 @@ except Exception:
     pass
 
 # ================= CONFIGURACIÓN DE RUTAS =================
-# Raíz del repositorio (funciona ejecutando desde la raíz o desde scripts/)
 BASE_DIR = Path(__file__).resolve().parent.parent
 CARPETA_ENTRADA = BASE_DIR / "datos" / "entrada"
 ARCHIVO_SALIDA = BASE_DIR / "datos" / "BD_Consolidada_SanAntonio.xlsx"
+
+# Referencia OPCIONAL de solo lectura del Catastro PST (NO mezcla filas; solo completa campos NULL
+# si existe un cruce 1-a-1 inequívoco por RUT, correo único o celular único). Pon None para desactivar.
+ARCHIVO_CATASTRO_PST = BASE_DIR / "datos" / "CATASTRO_PST_2026_OPTIMIZADO.xlsx"
 VALOR_NULO = "NULL"
 
 # atajo: excluye archivos que empiezan con CATASTRO o BD_ para poder convivir en datos/entrada/
@@ -94,26 +98,6 @@ def validar_y_formatear_rut(val):
     cuerpo_fmt = f"{cuerpo_int:,}".replace(",", ".")
     alerta = "RUT_PERSONA_JURIDICA" if cuerpo_int >= 50_000_000 else None
     return f"{cuerpo_fmt}-{dv}", alerta
-
-def limpiar_telefono(val):
-    s = limpiar_texto(val)
-    if not s:
-        return None, None
-    if "@" in s:
-        return None, "TELEFONO_ES_CORREO"
-
-    s_sin_esp = s.replace(" ", "").replace("-", "").replace("±", "+")
-    if s_sin_esp.startswith("+") and not s_sin_esp.startswith("+56"):
-        return None, f"TELEFONO_EXTRANJERO ({s})"
-
-    digitos = re.sub(r"\D", "", s_sin_esp)
-    if len(digitos) == 11 and digitos.startswith("569"):
-        return f"+{digitos}", None
-    if len(digitos) == 9 and digitos.startswith("9"):
-        return f"+56{digitos}", None
-    if len(digitos) == 8:
-        return None, f"TELEFONO_8_DIGITOS_REVISAR ({s})"
-    return None, f"TELEFONO_INVALIDO ({s})"
 
 def limpiar_correo(val):
     """Retorna (correo, tiene_typo_bool, alerta_o_None)."""
@@ -217,6 +201,112 @@ def mapear_columnas(df: pd.DataFrame) -> pd.DataFrame:
             renombre[col] = "categoria_postulacion"
     return df.rename(columns=renombre)
 
+# ================= ENRIQUECIMIENTO OPCIONAL DESDE CATASTRO PST (SOLO LECTURA) =================
+def cargar_referencia_pst(ruta_pst):
+    if not ruta_pst or not Path(ruta_pst).exists():
+        return None
+    df = pd.read_excel(ruta_pst, sheet_name="BD_PST_Unificada", keep_default_na=False)
+
+    def idx_por(cols, transform, split_sep=None):
+        grupos = {}
+        for _, r in df.iterrows():
+            d = r.to_dict()
+            for col in cols:
+                val = str(d.get(col, VALOR_NULO)).strip()
+                if not val or val == VALOR_NULO:
+                    continue
+                partes = val.split(split_sep) if split_sep else [val]
+                for p in partes:
+                    k = transform(p.strip())
+                    if k:
+                        grupos.setdefault(k, []).append(d)
+        return grupos
+
+    return {
+        "rut": idx_por(["RUT"], lambda x: x.upper()),
+        "correo": idx_por(["Correo_Publico", "Correo_Encargado"], lambda x: x.lower(), split_sep=" / "),
+        "celular": idx_por(["Telefono_Publico", "Telefono_Encargado"], lambda x: x, split_sep=" / "),
+    }
+
+def enriquecer_maestra_desde_pst(maestra: pd.DataFrame, idx_pst):
+    """Completa UNICAMENTE campos NULL (o 'Sin nombre') en BD_Maestra_SanAntonio usando
+    cruces 1-a-1 inequivocos desde BD_PST_Unificada. Nunca agrega filas ni inventa datos."""
+    maestra = maestra.copy()
+    maestra["Enriquecido_Catastro_PST"] = None
+    if not idx_pst or maestra.empty:
+        return maestra
+
+    # Contar repeticiones de celular/correo dentro de maestra para no enriquecer pares familiares ambiguos
+    conteo_cel = maestra["Numero_Celular"].dropna().value_counts().to_dict()
+    conteo_cor = maestra["Correo_Electronico"].dropna().str.lower().value_counts().to_dict()
+
+    for idx, row in maestra.iterrows():
+        candidato, via = None, None
+        def s_val(col):
+            v = row.get(col)
+            return "" if (v is None or pd.isna(v)) else str(v).strip()
+
+        rut = s_val("Rut") or None
+        cor = s_val("Correo_Electronico").lower()
+        cel = s_val("Numero_Celular")
+
+        if rut and rut in idx_pst["rut"] and len(idx_pst["rut"][rut]) == 1:
+            candidato, via = idx_pst["rut"][rut][0], f"RUT ({rut})"
+        elif cor and conteo_cor.get(cor, 0) == 1 and cor in idx_pst["correo"] and len(idx_pst["correo"][cor]) == 1:
+            candidato, via = idx_pst["correo"][cor][0], f"Correo ({cor})"
+        elif cel and conteo_cel.get(cel, 0) == 1 and cel in idx_pst["celular"] and len(idx_pst["celular"][cel]) == 1:
+            candidato, via = idx_pst["celular"][cel][0], f"Celular ({cel})"
+
+        if not candidato:
+            continue
+
+        def v_pst(col):
+            v = str(candidato.get(col, VALOR_NULO)).strip()
+            return None if (not v or v == VALOR_NULO) else v
+
+        agregados = []
+
+        # Completar nombre incompleto (ej. 1 sola palabra "Carola" -> "Carola Maturana" si coincide prefijo)
+        nom_actual = s_val("Nombre_Completo") or None
+        nom_pst = normalizar_nombre(v_pst("Nombre_Contacto") or v_pst("Nombre_Dueno"))
+        if nom_actual and nom_pst and len(nom_actual.split()) == 1 and len(nom_pst.split()) >= 2:
+            if quitar_tildes(nom_pst.lower()).startswith(quitar_tildes(nom_actual.lower()) + " "):
+                maestra.at[idx, "Nombre_Completo"] = nom_pst
+                agregados.append("Nombre_Completo")
+
+        if pd.isna(row.get("Numero_Celular")) and v_pst("Telefono_Publico"):
+            for t in v_pst("Telefono_Publico").split(" / "):
+                if t.strip().startswith("+569"):
+                    maestra.at[idx, "Numero_Celular"] = t.strip()
+                    agregados.append("Numero_Celular")
+                    break
+
+        if pd.isna(row.get("Direccion")) and v_pst("Direccion"):
+            maestra.at[idx, "Direccion"] = v_pst("Direccion")
+            agregados.append("Direccion")
+
+        if pd.isna(row.get("Sector_Localidad")) and v_pst("Sector"):
+            sec = v_pst("Sector")
+            if sec.lower() != "san antonio":
+                maestra.at[idx, "Sector_Localidad"] = sec
+                agregados.append("Sector_Localidad")
+
+        emp_actual = row.get("Nombre_Emprendimiento")
+        if (pd.isna(emp_actual) or str(emp_actual).strip().lower() == "sin nombre") and v_pst("Nombre_Fantasia"):
+            maestra.at[idx, "Nombre_Emprendimiento"] = v_pst("Nombre_Fantasia")
+            agregados.append("Nombre_Emprendimiento")
+
+        if pd.isna(row.get("Redes_Portafolio")):
+            red = v_pst("Instagram") or v_pst("Web_o_Enlace")
+            if red:
+                maestra.at[idx, "Redes_Portafolio"] = red
+                agregados.append("Redes_Portafolio")
+
+        if agregados:
+            maestra.at[idx, "Enriquecido_Catastro_PST"] = f"{', '.join(agregados)} (vía {via}, {v_pst('ID_PST')})"
+
+    return maestra
+
 # ================= VERIFICACIÓN DE INTEGRIDAD =================
 def verificar_salida(maestra: pd.DataFrame):
     if maestra.empty:
@@ -230,6 +320,9 @@ def verificar_salida(maestra: pd.DataFrame):
 
 # ================= PIPELINE PRINCIPAL =================
 def ejecutar_etl():
+    motor_tel = "Google libphonenumber (phonenumbers)" if TIENE_PHONENUMBERS else "Fallback regex (instala: pip install phonenumbers)"
+    print(f"[INFO] Validador telefónico activo: {motor_tel}")
+
     if not CARPETA_ENTRADA.exists():
         raise FileNotFoundError(
             f"No existe la carpeta de entrada: {CARPETA_ENTRADA}\n"
@@ -262,7 +355,8 @@ def ejecutar_etl():
             fecha = pd.to_datetime(row.get("fecha"), dayfirst=True, errors="coerce")
             nombre = normalizar_nombre(row.get("nombre"))
             rut, a_rut = validar_y_formatear_rut(row.get("rut"))
-            tel, a_tel = limpiar_telefono(row.get("telefono"))
+            tel, a_tel = validar_telefono_unico(row.get("telefono"), permitir_fijos=False)
+            tel_completado_8 = bool(a_tel and "COMPLETADO_569" in a_tel)
             correo, correo_typo, a_cor = limpiar_correo(row.get("correo"))
             edad, a_ed = limpiar_edad(row.get("edad"))
             direccion = limpiar_texto(row.get("direccion"))
@@ -302,6 +396,7 @@ def ejecutar_etl():
                 "Rut": rut,
                 "Edad": edad,
                 "Celular": tel,
+                "Tel_Completado_8": tel_completado_8,
                 "Correo_Electronico": correo,
                 "Correo_Typo": correo_typo,
                 "Es_San_Antonio": es_sa,
@@ -321,7 +416,7 @@ def ejecutar_etl():
 
     df_all = pd.DataFrame(registros)
 
-    # 1. Rescate seguro de RUT por correo (solo si nombre vacío o compatible)
+    # 1. Rescate seguro de RUT por correo
     validos_correo = df_all.dropna(subset=["Rut", "Correo_Electronico"])
     mapa_correo_rut = validos_correo.groupby("Correo_Electronico")["Rut"].nunique()
     correos_unicos = set(mapa_correo_rut[mapa_correo_rut == 1].index)
@@ -340,7 +435,7 @@ def ejecutar_etl():
             alerta_prev = row["Alertas"] or ""
             df_all.at[idx, "Alertas"] = (alerta_prev + "; RUT_RESCATADO_POR_CORREO").strip("; ")
 
-    # 2. Detectar colisiones de RUT entre 2 personas distintas (diferencia de edad >= 5 años y correos distintos)
+    # 2. Detectar colisiones de RUT entre 2 personas distintas
     df_all = df_all.sort_values(by="Fecha", ascending=False, na_position="last")
     colisiones_rut = []
     ruts_con_colision = set()
@@ -366,6 +461,10 @@ def ejecutar_etl():
         nombres = g["Nombre_Completo"].dropna().tolist()
         nombre_final = max(nombres, key=len) if nombres else None
 
+        # Priorizar telefono ingresado completo sobre uno autocompletado desde 8 digitos
+        tels_directos = g[~g["Tel_Completado_8"]]["Celular"].dropna()
+        tel_final = tels_directos.iloc[0] if not tels_directos.empty else primer_valido("Celular")
+
         correos_limpios = g[~g["Correo_Typo"]]["Correo_Electronico"].dropna()
         correo_final = correos_limpios.iloc[0] if not correos_limpios.empty else primer_valido("Correo_Electronico")
 
@@ -377,6 +476,9 @@ def ejecutar_etl():
             alertas_grupo.discard("SIN_COMUNA_REVISAR")
         if not correos_limpios.empty:
             alertas_grupo = {a for a in alertas_grupo if not a.startswith("CORREO_POSIBLE_TYPO")}
+        # Si ya existe un celular completo en otro formulario de la misma persona, limpiar alerta de 8 digitos
+        if not tels_directos.empty:
+            alertas_grupo = {a for a in alertas_grupo if not a.startswith("TELEFONO_8_DIGITOS_COMPLETADO_569")}
         if len(comunas_distintas) > 1:
             alertas_grupo.add(f"CAMBIO_COMUNA ({' -> '.join(reversed(comunas_distintas))})")
 
@@ -403,7 +505,7 @@ def ejecutar_etl():
             "Rut": g.name,
             "Edad": edad_final,
             "Anio_Edad": anio_edad,
-            "Numero_Celular": primer_valido("Celular"),
+            "Numero_Celular": tel_final,
             "Correo_Electronico": correo_final,
             "Es_San_Antonio": primer_valido("Es_San_Antonio"),
             "Comuna": comuna_final,
@@ -426,7 +528,6 @@ def ejecutar_etl():
         .reset_index(drop=True)
     )
 
-    # 4. Filtrar y deduplicar Revision_Sin_RUT_Valido (solo San Antonio o sin comuna)
     sin_rut_raw = df_all[df_all["Rut"].isna() & (df_all["Es_San_Antonio"] != False)].copy()
     sin_rut_raw["_clave_persona"] = (
         sin_rut_raw["Correo_Electronico"].fillna("")
@@ -455,6 +556,12 @@ def ejecutar_etl():
     descartados = con_rut[con_rut["Es_San_Antonio"] == False].drop(columns=["Es_San_Antonio"])
     dudosos_con_rut = con_rut[con_rut["Es_San_Antonio"].isna()].drop(columns=["Es_San_Antonio"])
 
+    # 4. Enriquecimiento opcional de solo lectura desde Catastro PST (solo campos NULL)
+    idx_pst = cargar_referencia_pst(ARCHIVO_CATASTRO_PST)
+    if idx_pst:
+        print(f"[INFO] Referencia de solo lectura cargada: {ARCHIVO_CATASTRO_PST.name}")
+    maestra = enriquecer_maestra_desde_pst(maestra, idx_pst)
+
     verificar_salida(maestra)
 
     ARCHIVO_SALIDA.parent.mkdir(parents=True, exist_ok=True)
@@ -463,7 +570,7 @@ def ejecutar_etl():
             maestra.fillna(VALOR_NULO).to_excel(writer, sheet_name="BD_Maestra_SanAntonio", index=False)
             dudosos_con_rut.fillna(VALOR_NULO).to_excel(writer, sheet_name="Revision_Comuna_Dudosa", index=False)
             sin_rut.fillna(VALOR_NULO).to_excel(writer, sheet_name="Revision_Sin_RUT_Valido", index=False)
-            df_colisiones.drop(columns=["Correo_Typo"], errors="ignore").fillna(VALOR_NULO).to_excel(
+            df_colisiones.drop(columns=["Correo_Typo", "Tel_Completado_8"], errors="ignore").fillna(VALOR_NULO).to_excel(
                 writer, sheet_name="Revision_Colision_RUT", index=False
             )
             descartados.fillna(VALOR_NULO).to_excel(writer, sheet_name="Descartados_Otra_Comuna", index=False)
@@ -472,9 +579,10 @@ def ejecutar_etl():
             f"No se pudo guardar {ARCHIVO_SALIDA.name} porque está abierto en Excel. Ciérralo y vuelve a ejecutar."
         )
 
+    n_enriq = maestra["Enriquecido_Catastro_PST"].notna().sum()
     print(f"Listo -> {ARCHIVO_SALIDA}")
     print(
-        f"San Antonio consolidados: {len(maestra)} | "
+        f"San Antonio consolidados: {len(maestra)} | Enriquecidos desde Catastro PST: {n_enriq} | "
         f"Sin RUT válido (SA/dudosa, únicos): {len(sin_rut)} | "
         f"Colisión de RUT: {len(df_colisiones)} filas ({len(ruts_con_colision)} RUTs) | "
         f"Comuna dudosa: {len(dudosos_con_rut)} | "
