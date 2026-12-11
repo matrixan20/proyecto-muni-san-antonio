@@ -159,6 +159,10 @@ def cargar_datos_publicos():
     items = []
     for _, row in df.iterrows():
         rubro = valor_limpio(row.get("Rubro_Principal")) or "Otros Servicios"
+        sernatur_vigente = (valor_limpio(row.get("Registro_SERNATUR")) == "SI")
+        # Regla legal (Ley 20.423): nunca publicar alojamientos sin registro SERNATUR vigente
+        if rubro == "Alojamientos" and not sernatur_vigente:
+            continue
         bloque = BLOQUES.get(rubro, BLOQUE_EXPERIENCIAS)
         nombre = valor_limpio(row.get("Nombre_Fantasia"))
         if not nombre:
@@ -174,7 +178,6 @@ def cargar_datos_publicos():
         pagos = valor_limpio(row.get("Medios_Pago"))
         desc = valor_limpio(row.get("Especialidad_Descripcion"))
         atributos = limpiar_atributos(row.get("Atributos_y_Accesibilidad"))
-        sernatur_vigente = (valor_limpio(row.get("Registro_SERNATUR")) == "SI")
 
         attr_text = " ".join(atributos).lower()
         flags = {
@@ -1075,6 +1078,8 @@ def verificar_html_publico(html_txt: str, items: list):
     privadas = {"RUT", "Razon_Social", "Patente", "Nombre_Dueno", "Telefono_Encargado", "Correo_Encargado"}
     for it in items:
         assert not (set(it.keys()) & privadas), "Error crítico: clave privada en JSON público."
+        if it["rubro"] == "Alojamientos":
+            assert it["sernatur_vigente"], f"Error legal: Alojamiento sin SERNATUR en catálogo web ({it['nombre']})."
 
 def main():
     items = cargar_datos_publicos()

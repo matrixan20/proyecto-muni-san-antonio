@@ -404,6 +404,12 @@ def verificar_resultados(df: pd.DataFrame, df_catalogo: pd.DataFrame):
     privadas = {"RUT", "Razon_Social", "Patente", "Nombre_Dueno", "Nombre_Contacto", "Telefono_Encargado", "Correo_Encargado"}
     assert not (set(df_catalogo.columns) & privadas), "Error crítico: columnas privadas en Vista_Catalogo_Digital."
     assert not df["Atributos_y_Accesibilidad"].dropna().str.contains("(LLA DE RUEDAS)", regex=False, case=False).any(), "Error: artefacto en Atributos."
+    aloj_ilegal = df_catalogo[
+        (df_catalogo["Rubro_Principal"] == "Alojamientos")
+        & (df_catalogo["Registro_SERNATUR"] != "SI")
+        & (df_catalogo["Estado_Catalogo"].isin({"LISTO_CATALOGO", "AUTORIZADO_FALTAN_DATOS"}))
+    ]
+    assert aloj_ilegal.empty, "Error legal: Alojamiento sin SERNATUR vigente marcado como publicable."
 
 # ================= PIPELINE PRINCIPAL =================
 def optimizar_catastro():
@@ -652,6 +658,9 @@ def optimizar_catastro():
     def clasificar_catalogo(row):
         if row["Rubro_Principal"] == "Airbnb":
             return "NO_APLICA_AIRBNB"
+        # Regla legal (Ley 20.423): Alojamientos sin registro SERNATUR vigente NO pueden publicarse
+        if row["Rubro_Principal"] == "Alojamientos" and row["Registro_SERNATUR"] != "SI":
+            return "BLOQUEADO_SIN_SERNATUR"
         if row["Autoriza_Difusion_Municipal"] == "NO":
             return "NO_AUTORIZA_DIFUSION"
         tiene_contacto = any(
@@ -676,8 +685,9 @@ def optimizar_catastro():
     df_catalogo["Estado_Catalogo"] = df.apply(clasificar_catalogo, axis=1)
     orden_estado = {
         "LISTO_CATALOGO": 1, "AUTORIZADO_FALTAN_DATOS": 2,
-        "FALTA_CONFIRMAR_DIFUSION": 3, "INCOMPLETO_Y_SIN_CONFIRMACION": 4,
-        "NO_APLICA_AIRBNB": 5, "NO_AUTORIZA_DIFUSION": 6,
+        "FALTA_CONFIRMAR_DIFUSION": 3, "BLOQUEADO_SIN_SERNATUR": 4,
+        "INCOMPLETO_Y_SIN_CONFIRMACION": 5, "NO_APLICA_AIRBNB": 6,
+        "NO_AUTORIZA_DIFUSION": 7,
     }
     df_catalogo["_ord"] = df_catalogo["Estado_Catalogo"].map(orden_estado)
     df_catalogo = df_catalogo.sort_values(by=["_ord", "Rubro_Principal", "Sector", "Nombre_Fantasia"]).drop(columns=["_ord"])
@@ -688,6 +698,28 @@ def optimizar_catastro():
         "Correo_Publico", "Observaciones_Calidad"
     ]].copy()
 
+    # Hoja operativa SIN_SERNATUR: Alojamientos bloqueados por ley para facilitar contacto y regularización
+    df_sin_sernatur = df[
+        (df["Rubro_Principal"] == "Alojamientos") & (df["Registro_SERNATUR"] != "SI")
+    ][[
+        "ID_PST", "Nombre_Fantasia", "Subtipo", "Sector", "Direccion",
+        "Registro_SERNATUR", "Autoriza_Difusion_Municipal",
+        "Nombre_Dueno", "Nombre_Contacto", "Telefono_Publico", "Telefono_Encargado",
+        "Correo_Publico", "Correo_Encargado"
+    ]].copy()
+    df_sin_sernatur.insert(
+        1,
+        "Prioridad_Contacto",
+        df_sin_sernatur["Autoriza_Difusion_Municipal"].apply(
+            lambda v: "ALTA - Ya autorizó difusión" if v == "SI" else "MEDIA - Falta SERNATUR y difusión"
+        ),
+    )
+    df_sin_sernatur["Estado_Gestion"] = "PENDIENTE"
+    df_sin_sernatur["Notas_Seguimiento"] = ""
+    df_sin_sernatur = df_sin_sernatur.sort_values(
+        by=["Prioridad_Contacto", "Sector", "Nombre_Fantasia"], na_position="last"
+    ).reset_index(drop=True)
+
     verificar_resultados(df, df_catalogo)
 
     ARCHIVO_SALIDA.parent.mkdir(parents=True, exist_ok=True)
@@ -696,6 +728,7 @@ def optimizar_catastro():
             pd.DataFrame().to_excel(writer, sheet_name="Dashboard_Resumen", index=False)
             df.fillna(VALOR_NULO).to_excel(writer, sheet_name="BD_PST_Unificada", index=False)
             df_catalogo.fillna(VALOR_NULO).to_excel(writer, sheet_name="Vista_Catalogo_Digital", index=False)
+            df_sin_sernatur.fillna(VALOR_NULO).to_excel(writer, sheet_name="SIN_SERNATUR", index=False)
             df_rev.fillna(VALOR_NULO).to_excel(writer, sheet_name="Revision_Calidad", index=False)
     except PermissionError:
         raise PermissionError(
@@ -738,7 +771,21 @@ def optimizar_catastro():
 
     estilizar_como_tabla(wb["BD_PST_Unificada"], "Tabla_PST_Unificada")
     estilizar_como_tabla(wb["Vista_Catalogo_Digital"], "Tabla_Catalogo_Digital")
+    estilizar_como_tabla(wb["SIN_SERNATUR"], "Tabla_Sin_SERNATUR")
     estilizar_como_tabla(wb["Revision_Calidad"], "Tabla_Revision_Calidad")
+
+    # Lista desplegable de seguimiento en SIN_SERNATUR para facilitar uso de la oficina
+    ws_ss = wb["SIN_SERNATUR"]
+    hdr_ss = [ws_ss.cell(1, c).value for c in range(1, ws_ss.max_column + 1)]
+    if "Estado_Gestion" in hdr_ss:
+        col_eg = get_column_letter(hdr_ss.index("Estado_Gestion") + 1)
+        dv_eg = DataValidation(
+            type="list",
+            formula1='"PENDIENTE,CONTACTADO,EN_TRAMITE_SERNATUR,REGULARIZADO,NO_RESPONDE"',
+            allow_blank=True,
+        )
+        ws_ss.add_data_validation(dv_eg)
+        dv_eg.add(f"{col_eg}2:{col_eg}{ws_ss.max_row + 50}")
 
     ws_bd = wb["BD_PST_Unificada"]
     hdr_bd = [ws_bd.cell(1, c).value for c in range(1, ws_bd.max_column + 1)]
@@ -825,6 +872,7 @@ def optimizar_catastro():
         ("LISTO_CATALOGO", "Autorizó difusión y tiene ubicación, contacto y horario completos."),
         ("AUTORIZADO_FALTAN_DATOS", "Autorizó difusión, pero falta horario, contacto o dirección."),
         ("FALTA_CONFIRMAR_DIFUSION", "Tiene datos públicos básicos, falta confirmar autorización."),
+        ("BLOQUEADO_SIN_SERNATUR", "Alojamientos sin SERNATUR vigente (bloqueados por ley; ver hoja SIN_SERNATUR)."),
         ("INCOMPLETO_Y_SIN_CONFIRMACION", "Faltan datos públicos y falta confirmación de difusión."),
         ("NO_APLICA_AIRBNB", "Registros de plataforma Airbnb (sin autorización directa)."),
         ("NO_AUTORIZA_DIFUSION", "Declaró explícitamente NO querer promoción municipal."),
@@ -854,7 +902,7 @@ def optimizar_catastro():
     print(
         f"PST reales unificados: {len(df)} | Filas fantasma eliminadas: {descartados_fantasma} | "
         f"Enriquecidos desde BD Emprendedores (solo campos NULL): {n_enriq} | "
-        f"En Revision_Calidad: {len(df_rev)}"
+        f"Alojamientos en SIN_SERNATUR: {len(df_sin_sernatur)} | En Revision_Calidad: {len(df_rev)}"
     )
     print("\nResumen Estado_Catalogo:")
     print(df_catalogo["Estado_Catalogo"].value_counts().to_string())
