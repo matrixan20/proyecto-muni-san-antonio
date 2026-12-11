@@ -1,0 +1,18 @@
+# === SEGURIDAD Y PRIVACIDAD MUNICIPAL (NO SUBIR DATOS PERSONALES) ===
+datos/
+datos_entrada/
+*.xlsx
+*.xls
+*.csv
+
+# === PYTHON Y ENTORNO ===
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# === TEMPORALES Y SISTEMA ===
+.DS_Store
+Thumbs.db
+~$*

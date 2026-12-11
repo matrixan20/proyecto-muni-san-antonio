@@ -1,0 +1,1096 @@
+import json
+import re
+from pathlib import Path
+from datetime import datetime
+from urllib.parse import quote_plus
+import pandas as pd
+
+# ================= CONFIGURACIÓN DE RUTAS =================
+BASE_DIR = Path(__file__).resolve().parent.parent
+ARCHIVO_EXCEL = BASE_DIR / "datos" / "CATASTRO_PST_2026_OPTIMIZADO.xlsx"
+HOJA_CATALOGO = "Vista_Catalogo_Digital"
+ARCHIVO_HTML_SALIDA = BASE_DIR / "web" / "index.html"
+
+# MODO_PUBLICACION:
+# - "AUTORIZADOS": Incluye SOLO prestadores con Autoriza_Difusion_Municipal == "SI" (publicación oficial).
+# - "DEMO_INTERNA": Incluye también "FALTA_CONFIRMAR_DIFUSION" (solo revisión interna en oficina).
+MODO_PUBLICACION = "AUTORIZADOS"
+
+# ================= LISTA BLANCA ESTRICTA DE CAMPOS PÚBLICOS =================
+# Ningún campo privado (RUT, Razón Social, Patente, Dueño, Encargado, Observaciones)
+# entra jamás al procesamiento ni al archivo HTML final.
+COLUMNAS_PUBLICAS_PERMITIDAS = {
+    "ID_PST",
+    "Rubro_Principal",
+    "Subtipo",
+    "Nombre_Fantasia",
+    "Sector",
+    "Direccion",
+    "Especialidad_Descripcion",
+    "Horario_Atencion",
+    "Medios_Pago",
+    "Telefono_Publico",
+    "Instagram",
+    "Facebook",
+    "Web_o_Enlace",
+    "Correo_Publico",
+    "Atributos_y_Accesibilidad",
+    "Registro_SERNATUR",
+    "Estado_Catalogo",
+}
+
+# Mapeo de rubros a los 4 bloques temáticos (Paleta RRSS Turismo 2026-2027)
+BLOQUES = {
+    "Gastronomía": {
+        "id": "sabores",
+        "nombre": "Sabores del Litoral",
+        "color": "#F49935",
+        "subtitulo": "Restaurantes, cafeterías, picadas y gastronomía local · Enoturismo Chile",
+    },
+    "Alojamientos": {
+        "id": "alojar",
+        "nombre": "Dónde Alojar",
+        "color": "#16B7CB",
+        "subtitulo": "Hoteles, hostales, cabañas y residenciales de la comuna",
+    },
+    "Artesanía": {
+        "id": "cultura",
+        "nombre": "Cultura, Patrimonio y Oficios",
+        "color": "#EC6B83",
+        "subtitulo": "Artesanía local, oficios y espacios culturales · Chile Cultura",
+    },
+    "Servicios Culturales": {
+        "id": "cultura",
+        "nombre": "Cultura, Patrimonio y Oficios",
+        "color": "#EC6B83",
+        "subtitulo": "Artesanía local, oficios y espacios culturales · Chile Cultura",
+    },
+}
+
+BLOQUE_EXPERIENCIAS = {
+    "id": "experiencias",
+    "nombre": "Experiencias, Tours y Movilidad",
+    "color": "#ADCC54",
+    "subtitulo": "Guías, agencias, transporte turístico, deporte y aventura",
+}
+
+IG_INVALIDOS = {"@la", "@el", "@los", "@las", "@cafe", "@de", "@san"}
+
+def valor_limpio(val):
+    if val is None or (isinstance(val, float) and pd.isna(val)):
+        return None
+    s = str(val).strip()
+    return None if (not s or s.upper() == "NULL") else s
+
+def limpiar_atributos(raw_attr):
+    s = valor_limpio(raw_attr)
+    if not s:
+        return []
+    resultado, vistos = [], set()
+    for parte in s.split(" | "):
+        p = re.sub(r"\s*\(LLA DE RUEDAS\)", "", parte.strip(), flags=re.IGNORECASE).strip()
+        if not p or re.search(r":\s*\.+$", p):
+            continue
+        if p.lower() not in vistos:
+            vistos.add(p.lower())
+            resultado.append(p)
+    return resultado
+
+def extraer_whatsapp_y_telefonos(tel_raw):
+    s = valor_limpio(tel_raw)
+    if not s:
+        return [], None
+    tels = [t.strip() for t in s.split(" / ") if t.strip()]
+    wa_url = None
+    for t in tels:
+        dig = re.sub(r"\D", "", t)
+        if len(dig) == 11 and dig.startswith("569"):
+            wa_url = f"https://wa.me/{dig}"
+            break
+    return tels, wa_url
+
+def limpiar_ig_publico(ig_raw):
+    s = valor_limpio(ig_raw)
+    if not s:
+        return None, None
+    if "instagram.com" in s.lower():
+        url = s if s.startswith("http") else f"https://{s}"
+        handle = "@" + url.rstrip("/").split("/")[-1].split("?")[0]
+        return handle, url
+    if " " in s:
+        return None, None
+    handle = s if s.startswith("@") else f"@{s}"
+    if len(handle) <= 4 or handle.lower() in IG_INVALIDOS:
+        return None, None
+    return handle, f"https://www.instagram.com/{handle.lstrip('@')}/"
+
+def limpiar_web_publica(web_raw):
+    s = valor_limpio(web_raw)
+    if not s:
+        return None
+    if s.startswith(("http://", "https://")):
+        return s
+    if "." in s and " " not in s:
+        return f"https://{s}"
+    return None
+
+def construir_maps_url(nombre, direccion, sector):
+    partes = [p for p in (nombre, direccion, sector, "San Antonio, Valparaíso, Chile") if p]
+    if not partes:
+        return None
+    return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(", ".join(partes))
+
+def cargar_datos_publicos():
+    if not ARCHIVO_EXCEL.exists():
+        raise FileNotFoundError(
+            f"No se encontró {ARCHIVO_EXCEL}. Ejecuta primero scripts/optimizar_catastro_pst.py."
+        )
+
+    df = pd.read_excel(ARCHIVO_EXCEL, sheet_name=HOJA_CATALOGO, keep_default_na=False)
+    df = df[[c for c in df.columns if c in COLUMNAS_PUBLICAS_PERMITIDAS]].copy()
+
+    estados_validos = (
+        {"LISTO_CATALOGO", "AUTORIZADO_FALTAN_DATOS"}
+        if MODO_PUBLICACION == "AUTORIZADOS"
+        else {"LISTO_CATALOGO", "AUTORIZADO_FALTAN_DATOS", "FALTA_CONFIRMAR_DIFUSION"}
+    )
+    df = df[df["Estado_Catalogo"].isin(estados_validos)].copy()
+
+    items = []
+    for _, row in df.iterrows():
+        rubro = valor_limpio(row.get("Rubro_Principal")) or "Otros Servicios"
+        bloque = BLOQUES.get(rubro, BLOQUE_EXPERIENCIAS)
+        nombre = valor_limpio(row.get("Nombre_Fantasia"))
+        if not nombre:
+            continue
+
+        sector = valor_limpio(row.get("Sector"))
+        direccion = valor_limpio(row.get("Direccion"))
+        tels, wa_url = extraer_whatsapp_y_telefonos(row.get("Telefono_Publico"))
+        ig_handle, ig_url = limpiar_ig_publico(row.get("Instagram"))
+        web_url = limpiar_web_publica(row.get("Web_o_Enlace"))
+        correo = valor_limpio(row.get("Correo_Publico"))
+        horario = valor_limpio(row.get("Horario_Atencion"))
+        pagos = valor_limpio(row.get("Medios_Pago"))
+        desc = valor_limpio(row.get("Especialidad_Descripcion"))
+        atributos = limpiar_atributos(row.get("Atributos_y_Accesibilidad"))
+        sernatur_vigente = (valor_limpio(row.get("Registro_SERNATUR")) == "SI")
+
+        attr_text = " ".join(atributos).lower()
+        flags = {
+            "sernatur": sernatur_vigente,
+            "accesible": "silla de ruedas" in attr_text or "braille" in attr_text or "señas" in attr_text,
+            "vegano": "vegana" in attr_text or "vegetariana" in attr_text,
+            "ingles": "inglés" in attr_text or "ingles" in attr_text or "idiomas" in attr_text,
+            "whatsapp": wa_url is not None,
+        }
+
+        items.append({
+            "id": valor_limpio(row.get("ID_PST")),
+            "bloque_id": bloque["id"],
+            "bloque_nombre": bloque["nombre"],
+            "bloque_color": bloque["color"],
+            "rubro": rubro,
+            "subtipo": valor_limpio(row.get("Subtipo")),
+            "nombre": nombre,
+            "sector": sector or "San Antonio",
+            "direccion": direccion,
+            "descripcion": desc,
+            "horario": horario,
+            "pagos": pagos,
+            "telefonos": tels,
+            "whatsapp": wa_url,
+            "instagram": ig_handle,
+            "instagram_url": ig_url,
+            "web": web_url,
+            "correo": correo,
+            "maps_url": construir_maps_url(nombre, direccion, sector),
+            "atributos": atributos,
+            "sernatur_vigente": sernatur_vigente,
+            "flags": flags,
+        })
+
+    orden_bloque = {"sabores": 1, "alojar": 2, "cultura": 3, "experiencias": 4}
+    items.sort(key=lambda x: (orden_bloque.get(x["bloque_id"], 9), x["sector"].lower(), x["nombre"].lower()))
+    return items
+
+def generar_html(items):
+    datos_json = json.dumps(items, ensure_ascii=False).replace("</", "<\\/")
+    fecha_act = datetime.now().strftime("%d/%m/%Y")
+    banner_modo = ""
+    if MODO_PUBLICACION != "AUTORIZADOS":
+        banner_modo = (
+            '<div class="demo-banner">Vista previa interna: incluye prestadores pendientes de confirmar autorización de difusión</div>'
+        )
+
+    # Diseno bajo unslop-turismo-san-antonio:
+    # - Reglas municipales (Nivel 1): Montserrat Black/Light, Paleta Institucional (#4C67A7, #FEEE00, #FEFEFE)
+    #   + Paleta RRSS (#F49935, #16B7CB, #EC6B83, #ADCC54) sin verde descartado, contraste >= 4.5:1.
+    # - Unslop (Nivel 2): grilla de 4px, cero degradados entre tonos, cero emojis en UI (solo SVG 16px trazo 1.5),
+    #   chrome calmo con 1 accion primaria por tarjeta, radios anidados y transiciones discretas.
+    return f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo de Servicios Turísticos · San Antonio 2026-2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {{
+      /* Paleta RRSS Turismo 2026-2027 */
+      --rosa: #EC6B83;
+      --oliva: #ADCC54;
+      --cian: #16B7CB;
+      --naranja: #F49935;
+      /* Paleta Institucional Oficial */
+      --azul-inst: #4C67A7;
+      --azul-inst-hover: #3D558F;
+      --amarillo-inst: #FEEE00;
+      --blanco: #FEFEFE;
+      /* Neutros calmos tintados al litoral */
+      --fondo: #F5F7FA;
+      --superficie-suave: #EEF2F7;
+      --texto: #111827;
+      --texto-sec: #4B5565;
+      --texto-muted: #64748B;
+      --borde: rgba(17, 24, 39, 0.10);
+      --borde-fuerte: rgba(17, 24, 39, 0.20);
+    }}
+
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+
+    body {{
+      font-family: 'Montserrat', sans-serif;
+      background-color: var(--fondo);
+      color: var(--texto);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }}
+
+    .demo-banner {{
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--borde);
+    }}
+
+    /* Cabecera institucional limpia (sin degradados hue-a-hue) */
+    header.hero {{
+      background-color: var(--azul-inst);
+      color: var(--blanco);
+      padding: 40px 24px 36px;
+      position: relative;
+    }}
+    .franja-territorio {{
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 6px;
+      width: 100%;
+    }}
+    .hero-inner {{
+      max-width: 1200px;
+      margin: 0 auto;
+    }}
+    .kicker {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--amarillo-inst);
+      margin-bottom: 12px;
+    }}
+    header.hero h1 {{
+      font-weight: 900;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      max-width: 780px;
+    }}
+    header.hero p.lema {{
+      font-weight: 300;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+      max-width: 720px;
+      color: rgba(254, 254, 254, 0.92);
+      margin-bottom: 24px;
+    }}
+    .hero-meta {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(254, 254, 254, 0.18);
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: rgba(254, 254, 254, 0.88);
+    }}
+    .hero-meta-item {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }}
+
+    /* Contenedor principal en grilla de 4px */
+    main {{
+      max-width: 1200px;
+      margin: 24px auto 48px;
+      padding: 0 24px;
+    }}
+    @media (max-width: 640px) {{
+      header.hero {{ padding: 28px 16px 24px; }}
+      main {{ padding: 0 16px; margin-top: 16px; }}
+    }}
+
+    /* Panel de filtros */
+    .panel-filtros {{
+      background: var(--blanco);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid var(--borde);
+      margin-bottom: 20px;
+    }}
+
+    .tabs-bloques {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }}
+    .tab-btn {{
+      border: 1px solid var(--borde);
+      background: var(--blanco);
+      color: var(--texto);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      font-size: 0.875rem;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }}
+    .tab-btn .dot {{
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }}
+    .tab-btn .cnt {{
+      font-weight: 400;
+      font-size: 0.8125rem;
+      color: var(--texto-muted);
+      font-variant-numeric: tabular-nums;
+    }}
+    .tab-btn:hover {{
+      background: var(--superficie-suave);
+      border-color: var(--borde-fuerte);
+    }}
+    .tab-btn:focus-visible,
+    input[type="search"]:focus-visible,
+    select:focus-visible,
+    .btn-limpiar:focus-visible,
+    .chip:focus-visible,
+    .btn-acc:focus-visible {{
+      outline: 2px solid var(--azul-inst);
+      outline-offset: 2px;
+    }}
+    /* Contraste WCAG >= 4.5:1 en todos los tabs activos */
+    .tab-btn.active {{
+      border-color: transparent;
+      background: var(--azul-inst);
+      color: var(--blanco);
+    }}
+    .tab-btn.active .cnt {{ color: rgba(254, 254, 254, 0.86); }}
+    .tab-btn.active .dot {{ background: var(--amarillo-inst) !important; }}
+
+    .tab-btn.active[data-bloque="sabores"] {{ background: var(--naranja); color: var(--texto); }}
+    .tab-btn.active[data-bloque="alojar"] {{ background: var(--cian); color: var(--texto); }}
+    .tab-btn.active[data-bloque="cultura"] {{ background: var(--rosa); color: var(--texto); }}
+    .tab-btn.active[data-bloque="experiencias"] {{ background: var(--oliva); color: var(--texto); }}
+    .tab-btn.active[data-bloque="sabores"] .cnt,
+    .tab-btn.active[data-bloque="alojar"] .cnt,
+    .tab-btn.active[data-bloque="cultura"] .cnt,
+    .tab-btn.active[data-bloque="experiencias"] .cnt {{ color: rgba(17, 24, 39, 0.78); }}
+    .tab-btn.active[data-bloque="sabores"] .dot,
+    .tab-btn.active[data-bloque="alojar"] .dot,
+    .tab-btn.active[data-bloque="cultura"] .dot,
+    .tab-btn.active[data-bloque="experiencias"] .dot {{ background: var(--texto) !important; }}
+
+    .controles-grid {{
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }}
+    @media (max-width: 840px) {{
+      .controles-grid {{ grid-template-columns: 1fr 1fr; }}
+      .controles-grid .buscador-wrap {{ grid-column: 1 / -1; }}
+    }}
+    @media (max-width: 520px) {{
+      .controles-grid {{ grid-template-columns: 1fr; }}
+    }}
+
+    .buscador-wrap {{
+      position: relative;
+      display: flex;
+      align-items: center;
+    }}
+    .buscador-ico {{
+      position: absolute;
+      left: 12px;
+      color: var(--texto-muted);
+      pointer-events: none;
+      display: inline-flex;
+    }}
+    input[type="search"], select {{
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.875rem;
+      color: var(--texto);
+      background: var(--blanco);
+      transition: border-color 150ms ease;
+    }}
+    input[type="search"] {{ padding-left: 36px; }}
+    input[type="search"]:focus, select:focus {{
+      outline: none;
+      border-color: var(--azul-inst);
+    }}
+    .btn-limpiar {{
+      height: 40px;
+      padding: 0 16px;
+      background: var(--blanco);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 8px;
+      color: var(--texto-sec);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }}
+    .btn-limpiar:hover {{
+      background: var(--superficie-suave);
+      color: var(--texto);
+    }}
+
+    .chips-rapidos {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--borde);
+      align-items: center;
+    }}
+    .chips-label {{
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--texto-sec);
+      margin-right: 4px;
+    }}
+    .chip {{
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--borde);
+      background: var(--fondo);
+      color: var(--texto-sec);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }}
+    .chip:hover {{
+      border-color: var(--borde-fuerte);
+      color: var(--texto);
+    }}
+    .chip.active {{
+      background: var(--azul-inst);
+      color: var(--blanco);
+      border-color: var(--azul-inst);
+    }}
+
+    /* Barra de estado */
+    .barra-estado {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+      color: var(--texto-sec);
+      font-variant-numeric: tabular-nums;
+    }}
+    .barra-estado strong {{ color: var(--texto); font-weight: 900; }}
+
+    /* Grid de tarjetas */
+    .grid-cards {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }}
+    @media (max-width: 420px) {{
+      .grid-cards {{ grid-template-columns: 1fr; }}
+    }}
+
+    .card {{
+      background: var(--blanco);
+      border-radius: 12px;
+      border: 1px solid var(--borde);
+      border-top: 4px solid var(--azul-inst);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }}
+    .card:hover {{
+      border-color: var(--borde-fuerte);
+      box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06);
+    }}
+
+    .card-top {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }}
+    .etiqueta-bloque {{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--texto-sec);
+    }}
+    .etiqueta-bloque .dot {{
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }}
+    .badge-sernatur {{
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--superficie-suave);
+      color: var(--azul-inst);
+      border: 1px solid rgba(76, 103, 167, 0.25);
+      white-space: nowrap;
+    }}
+
+    .card h2 {{
+      font-weight: 900;
+      font-size: 1.125rem;
+      line-height: 1.25;
+      color: var(--texto);
+      margin-bottom: 4px;
+    }}
+    .card .subtipo {{
+      font-weight: 300;
+      font-size: 0.875rem;
+      color: var(--texto-sec);
+      margin-bottom: 12px;
+    }}
+    .card .desc {{
+      font-weight: 300;
+      font-size: 0.875rem;
+      color: var(--texto);
+      margin-bottom: 12px;
+    }}
+
+    .datos-lista {{
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.8125rem;
+      color: var(--texto-sec);
+    }}
+    .datos-lista li {{
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }}
+    .datos-lista .ico {{
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      color: var(--texto-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }}
+    .datos-lista .dato-txt {{
+      word-break: break-word;
+      white-space: pre-line;
+      font-variant-numeric: tabular-nums;
+    }}
+
+    .tags-atributos {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }}
+    .tag-attr {{
+      font-size: 0.75rem;
+      font-weight: 400;
+      background: var(--fondo);
+      color: var(--texto-sec);
+      border: 1px solid var(--borde);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }}
+
+    /* Acciones: 1 boton primario institucional + botones secundarios sobrios */
+    .acciones {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--borde);
+    }}
+    .btn-acc {{
+      text-decoration: none;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--blanco);
+      color: var(--texto);
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }}
+    .btn-acc:hover {{
+      background: var(--superficie-suave);
+    }}
+    .btn-primario {{
+      background: var(--azul-inst);
+      border-color: var(--azul-inst);
+      color: var(--blanco);
+    }}
+    .btn-primario:hover {{
+      background: var(--azul-inst-hover);
+      border-color: var(--azul-inst-hover);
+      color: var(--blanco);
+    }}
+
+    .vacio {{
+      text-align: center;
+      background: var(--blanco);
+      border-radius: 12px;
+      padding: 40px 24px;
+      border: 1px dashed var(--borde-fuerte);
+      color: var(--texto-sec);
+    }}
+    .vacio h3 {{
+      font-weight: 900;
+      color: var(--texto);
+      margin-bottom: 8px;
+    }}
+
+    footer {{
+      background: var(--azul-inst);
+      color: var(--blanco);
+      padding: 32px 24px;
+    }}
+    .footer-inner {{
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.8125rem;
+      font-weight: 300;
+    }}
+    .footer-inner strong {{
+      font-weight: 900;
+      display: block;
+      margin-bottom: 4px;
+    }}
+    .footer-accent {{
+      color: var(--amarillo-inst);
+      font-weight: 600;
+    }}
+    svg.ic {{
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }}
+  </style>
+</head>
+<body>
+  {banner_modo}
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="kicker">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</div>
+      <h1>Catálogo de Servicios Turísticos</h1>
+      <p class="lema">Herencia costera y memoria del litoral. Explora gastronomía local, alojamientos y oficios verificados de la comuna de San Antonio.</p>
+      <div class="hero-meta">
+        <span class="hero-meta-item">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          Paseo Bellamar · Ex Estación · Punta Panul · Barrancas · Llolleo · Leyda · Cuncumén
+        </span>
+        <span class="hero-meta-item">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
+          Alianzas: Enoturismo Chile · Chile Cultura
+        </span>
+        <span class="hero-meta-item" id="meta-total"></span>
+      </div>
+    </div>
+  </header>
+  <div class="franja-territorio" aria-hidden="true">
+    <div style="background:#F49935"></div>
+    <div style="background:#16B7CB"></div>
+    <div style="background:#EC6B83"></div>
+    <div style="background:#ADCC54"></div>
+  </div>
+
+  <main>
+    <section class="panel-filtros" aria-label="Filtros del catálogo">
+      <div class="tabs-bloques" id="tabs-bloques"></div>
+
+      <div class="controles-grid">
+        <div class="buscador-wrap">
+          <span class="buscador-ico" aria-hidden="true">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input type="search" id="buscador" placeholder="Buscar por nombre, sector o especialidad" aria-label="Buscar prestador" />
+        </div>
+        <select id="filtro-sector" aria-label="Filtrar por sector">
+          <option value="">Todos los sectores</option>
+        </select>
+        <select id="filtro-subtipo" aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+        </select>
+        <button type="button" class="btn-limpiar" id="btn-limpiar">Limpiar</button>
+      </div>
+
+      <div class="chips-rapidos">
+        <span class="chips-label">Filtros rápidos</span>
+        <button type="button" class="chip" data-flag="accesible">Accesibilidad</button>
+        <button type="button" class="chip" data-flag="vegano">Opción vegana o vegetariana</button>
+        <button type="button" class="chip" data-flag="ingles">Atención en inglés</button>
+        <button type="button" class="chip" data-flag="sernatur">SERNATUR vigente</button>
+        <button type="button" class="chip" data-flag="whatsapp">Con WhatsApp</button>
+      </div>
+    </section>
+
+    <div class="barra-estado">
+      <div id="contador-resultados"></div>
+      <div>Actualizado al {fecha_act}</div>
+    </div>
+
+    <section class="grid-cards" id="grid-cards" aria-live="polite"></section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <strong>Oficina de Turismo · Departamento de Desarrollo Económico</strong>
+        Ilustre Municipalidad de San Antonio · Temporada 2026-2027<br />
+        <span class="footer-accent">Herencia costera y memoria del litoral</span>
+      </div>
+      <div>
+        ¿Tienes un servicio turístico en San Antonio y quieres sumarte o actualizar tus datos?<br />
+        Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const PRESTADORES = {datos_json};
+
+    const BLOQUES_CONFIG = [
+      {{ id: "todos", nombre: "Todos", color: "#4C67A7" }},
+      {{ id: "sabores", nombre: "Sabores del Litoral", color: "#F49935" }},
+      {{ id: "alojar", nombre: "Dónde Alojar", color: "#16B7CB" }},
+      {{ id: "cultura", nombre: "Cultura, Patrimonio y Oficios", color: "#EC6B83" }},
+      {{ id: "experiencias", nombre: "Experiencias, Tours y Movilidad", color: "#ADCC54" }}
+    ];
+
+    const ICONOS = {{
+      pin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+      clock: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      phone: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+      card: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>',
+      mail: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+      msg: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
+      ig: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>',
+      web: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>'
+    }};
+
+    const estado = {{
+      bloque: "todos",
+      q: "",
+      sector: "",
+      subtipo: "",
+      flags: new Set()
+    }};
+
+    const esc = (str) => String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    const norm = (str) => String(str ?? "")
+      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+
+    function poblarControles() {{
+      document.getElementById("meta-total").textContent = `${{PRESTADORES.length}} prestadores verificados`;
+
+      const tabsEl = document.getElementById("tabs-bloques");
+      tabsEl.innerHTML = "";
+      BLOQUES_CONFIG.forEach(b => {{
+        const count = b.id === "todos"
+          ? PRESTADORES.length
+          : PRESTADORES.filter(p => p.bloque_id === b.id).length;
+        if (b.id !== "todos" && count === 0) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (estado.bloque === b.id ? " active" : "");
+        btn.dataset.bloque = b.id;
+        btn.innerHTML = `<span class="dot" style="background:${{b.color}}"></span>${{esc(b.nombre)}} <span class="cnt">${{count}}</span>`;
+        btn.addEventListener("click", () => {{
+          estado.bloque = b.id;
+          estado.subtipo = "";
+          poblarSubtipos();
+          actualizarTabsActivos();
+          renderizar();
+        }});
+        tabsEl.appendChild(btn);
+      }});
+
+      const sectores = [...new Set(PRESTADORES.map(p => p.sector).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+      const selSec = document.getElementById("filtro-sector");
+      sectores.forEach(s => {{
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        selSec.appendChild(opt);
+      }});
+
+      poblarSubtipos();
+    }}
+
+    function poblarSubtipos() {{
+      const selSub = document.getElementById("filtro-subtipo");
+      selSub.innerHTML = '<option value="">Todas las categorías</option>';
+      const base = estado.bloque === "todos"
+        ? PRESTADORES
+        : PRESTADORES.filter(p => p.bloque_id === estado.bloque);
+      const subtipos = [...new Set(base.map(p => p.subtipo || p.rubro).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+      subtipos.forEach(st => {{
+        const opt = document.createElement("option");
+        opt.value = st;
+        opt.textContent = st;
+        selSub.appendChild(opt);
+      }});
+      selSub.value = estado.subtipo;
+    }}
+
+    function actualizarTabsActivos() {{
+      document.querySelectorAll(".tab-btn").forEach(btn => {{
+        btn.classList.toggle("active", btn.dataset.bloque === estado.bloque);
+      }});
+    }}
+
+    function filtrar() {{
+      const qNorm = norm(estado.q.trim());
+      return PRESTADORES.filter(p => {{
+        if (estado.bloque !== "todos" && p.bloque_id !== estado.bloque) return false;
+        if (estado.sector && p.sector !== estado.sector) return false;
+        if (estado.subtipo && (p.subtipo || p.rubro) !== estado.subtipo) return false;
+        for (const f of estado.flags) {{
+          if (!p.flags || !p.flags[f]) return false;
+        }}
+        if (qNorm) {{
+          const texto = norm([
+            p.nombre, p.rubro, p.subtipo, p.sector, p.direccion,
+            p.descripcion, p.pagos, (p.atributos || []).join(" ")
+          ].join(" "));
+          if (!texto.includes(qNorm)) return false;
+        }}
+        return true;
+      }});
+    }}
+
+    function crearTarjeta(p) {{
+      const ubicacion = [p.direccion, p.sector].filter(Boolean).join(" · ");
+      const attrsHtml = (p.atributos || []).slice(0, 6)
+        .map(a => `<span class="tag-attr">${{esc(a)}}</span>`).join("");
+
+      const botones = [];
+      if (p.whatsapp) {{
+        botones.push(`<a class="btn-acc btn-primario" href="${{esc(p.whatsapp)}}" target="_blank" rel="noopener">${{ICONOS.msg}}WhatsApp</a>`);
+      }} else if (p.telefonos && p.telefonos.length > 0) {{
+        botones.push(`<a class="btn-acc btn-primario" href="tel:${{esc(p.telefonos[0])}}">${{ICONOS.phone}}Llamar</a>`);
+      }}
+      if (p.maps_url) {{
+        botones.push(`<a class="btn-acc" href="${{esc(p.maps_url)}}" target="_blank" rel="noopener">${{ICONOS.pin}}Cómo llegar</a>`);
+      }}
+      if (p.instagram_url) {{
+        botones.push(`<a class="btn-acc" href="${{esc(p.instagram_url)}}" target="_blank" rel="noopener">${{ICONOS.ig}}${{esc(p.instagram)}}</a>`);
+      }}
+      if (p.web) {{
+        botones.push(`<a class="btn-acc" href="${{esc(p.web)}}" target="_blank" rel="noopener">${{ICONOS.web}}Sitio web</a>`);
+      }}
+
+      return `
+        <article class="card" style="border-top-color: ${{esc(p.bloque_color)}}">
+          <div>
+            <div class="card-top">
+              <span class="etiqueta-bloque">
+                <span class="dot" style="background:${{esc(p.bloque_color)}}"></span>
+                ${{esc(p.bloque_nombre)}}
+              </span>
+              ${{p.sernatur_vigente ? '<span class="badge-sernatur">SERNATUR vigente</span>' : ''}}
+            </div>
+            <h2>${{esc(p.nombre)}}</h2>
+            <div class="subtipo">${{esc(p.subtipo || p.rubro)}}</div>
+            ${{p.descripcion ? `<p class="desc">${{esc(p.descripcion)}}</p>` : ''}}
+
+            <ul class="datos-lista">
+              ${{ubicacion ? `<li><span class="ico">${{ICONOS.pin}}</span><span class="dato-txt">${{esc(ubicacion)}}</span></li>` : ''}}
+              ${{p.horario ? `<li><span class="ico">${{ICONOS.clock}}</span><span class="dato-txt">${{esc(p.horario)}}</span></li>` : ''}}
+              ${{p.telefonos && p.telefonos.length ? `<li><span class="ico">${{ICONOS.phone}}</span><span class="dato-txt">${{esc(p.telefonos.join(" / "))}}</span></li>` : ''}}
+              ${{p.pagos ? `<li><span class="ico">${{ICONOS.card}}</span><span class="dato-txt">${{esc(p.pagos)}}</span></li>` : ''}}
+              ${{p.correo ? `<li><span class="ico">${{ICONOS.mail}}</span><span class="dato-txt">${{esc(p.correo)}}</span></li>` : ''}}
+            </ul>
+            ${{attrsHtml ? `<div class="tags-atributos">${{attrsHtml}}</div>` : ''}}
+          </div>
+          ${{botones.length ? `<div class="acciones">${{botones.join("")}}</div>` : ''}}
+        </article>
+      `;
+    }}
+
+    function renderizar() {{
+      const lista = filtrar();
+      const grid = document.getElementById("grid-cards");
+      const cont = document.getElementById("contador-resultados");
+      cont.innerHTML = `Mostrando <strong>${{lista.length}}</strong> de <strong>${{PRESTADORES.length}}</strong> servicios turísticos`;
+
+      if (lista.length === 0) {{
+        grid.innerHTML = `
+          <div class="vacio" style="grid-column: 1 / -1">
+            <h3>Sin resultados para esta búsqueda</h3>
+            <p>Prueba quitando alguno de los filtros o seleccionando otro sector de San Antonio.</p>
+          </div>
+        `;
+        return;
+      }}
+      grid.innerHTML = lista.map(crearTarjeta).join("");
+    }}
+
+    document.getElementById("buscador").addEventListener("input", (e) => {{
+      estado.q = e.target.value;
+      renderizar();
+    }});
+    document.getElementById("filtro-sector").addEventListener("change", (e) => {{
+      estado.sector = e.target.value;
+      renderizar();
+    }});
+    document.getElementById("filtro-subtipo").addEventListener("change", (e) => {{
+      estado.subtipo = e.target.value;
+      renderizar();
+    }});
+    document.querySelectorAll(".chip").forEach(ch => {{
+      ch.addEventListener("click", () => {{
+        const flag = ch.dataset.flag;
+        if (estado.flags.has(flag)) {{
+          estado.flags.delete(flag);
+          ch.classList.remove("active");
+        }} else {{
+          estado.flags.add(flag);
+          ch.classList.add("active");
+        }}
+        renderizar();
+      }});
+    }});
+    document.getElementById("btn-limpiar").addEventListener("click", () => {{
+      estado.bloque = "todos";
+      estado.q = "";
+      estado.sector = "";
+      estado.subtipo = "";
+      estado.flags.clear();
+      document.getElementById("buscador").value = "";
+      document.getElementById("filtro-sector").value = "";
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      poblarSubtipos();
+      actualizarTabsActivos();
+      renderizar();
+    }});
+
+    poblarControles();
+    renderizar();
+  </script>
+</body>
+</html>
+"""
+
+def verificar_html_publico(html_txt: str, items: list):
+    assert "#87BC70" not in html_txt.upper(), "Error: color prohibido detectado en HTML."
+    assert not re.findall(r"\b\d{1,2}\.\d{3}\.\d{3}-[0-9Kk]\b", html_txt), "Error crítico: posible RUT expuesto en HTML."
+    assert "transition: all" not in html_txt.lower(), "Error unslop: transition: all no permitido."
+    assert "linear-gradient" not in html_txt.lower(), "Error unslop: degradado no permitido."
+    # Confirmar cero emojis en la interfaz
+    emojis = re.findall(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", html_txt)
+    assert len(emojis) == 0, f"Error unslop: emojis encontrados en UI: {set(emojis)}"
+    # Confirmar cero llaves privadas
+    privadas = {"RUT", "Razon_Social", "Patente", "Nombre_Dueno", "Telefono_Encargado", "Correo_Encargado"}
+    for it in items:
+        assert not (set(it.keys()) & privadas), "Error crítico: clave privada en JSON público."
+
+def main():
+    items = cargar_datos_publicos()
+    html_final = generar_html(items)
+    verificar_html_publico(html_final, items)
+
+    ARCHIVO_HTML_SALIDA.parent.mkdir(parents=True, exist_ok=True)
+    ARCHIVO_HTML_SALIDA.write_text(html_final, encoding="utf-8")
+
+    conteo = {}
+    for it in items:
+        conteo[it["bloque_nombre"]] = conteo.get(it["bloque_nombre"], 0) + 1
+
+    print(f"Listo -> {ARCHIVO_HTML_SALIDA} ({len(items)} prestadores públicos, modo={MODO_PUBLICACION})")
+    for b, c in conteo.items():
+        print(f"  - {b}: {c}")
+
+if __name__ == "__main__":
+    main()
