@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rutas Audioguiadas · San Antonio 2026-2027</title>
+  <meta name="description" content="Rutas audioguiadas interactivas de San Antonio 2026-2027 con mapa GPS, audioguías por parada y pasaporte del litoral." />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      /* Paleta RRSS Turismo 2026-2027 */
+      --rosa: #EC6B83;
+      --oliva: #ADCC54;
+      --cian: #16B7CB;
+      --naranja: #F49935;
+      /* Paleta Institucional Oficial */
+      --azul-inst: #4C67A7;
+      --azul-inst-hover: #3D558F;
+      --amarillo-inst: #FEEE00;
+      --blanco: #FEFEFE;
+      /* Neutros calmos tintados al litoral (contraste WCAG AA >= 4.5:1) */
+      --fondo: #F5F7FA;
+      --superficie-suave: #EEF2F7;
+      --texto: #111827;
+      --texto-sec: #4B5565;
+      --texto-muted: #526071;
+      --borde: rgba(17, 24, 39, 0.12);
+      --borde-fuerte: rgba(17, 24, 39, 0.22);
+      --alerta-bg: #FFFBEB;
+      --alerta-txt: #92400E;
+      --ok-bg: #F0FDF4;
+      --ok-txt: #166534;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: var(--fondo);
+      color: var(--texto);
+      line-height: 1.5;
+      padding-bottom: 152px;
+      -webkit-font-smoothing: antialiased;
+    }
+    @media (max-width: 640px) {
+      body { padding-bottom: 196px; }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 2000;
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 2px solid var(--texto);
+    }
+    .skip-link:focus { left: 16px; }
+
+    /* Cinta clara de estado prototipo (Temperatura 0.0) */
+    .cinta-proto {
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 8px 20px;
+      border-bottom: 1px solid var(--borde);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    header.hero {
+      background: var(--azul-inst);
+      color: var(--blanco);
+      padding: 28px 24px 24px;
+    }
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .kicker {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--amarillo-inst);
+    }
+    .nav-enlace {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--blanco);
+      background: rgba(254, 254, 254, 0.14);
+      border: 1px solid rgba(254, 254, 254, 0.30);
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: background-color 150ms ease;
+    }
+    .nav-enlace:hover { background: rgba(254, 254, 254, 0.24); }
+    header.hero h1 {
+      font-weight: 900;
+      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    header.hero p.lema {
+      font-weight: 300;
+      font-size: clamp(0.95rem, 1.6vw, 1.125rem);
+      color: rgba(254, 254, 254, 0.92);
+      max-width: 760px;
+    }
+    .franja-territorio {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 6px;
+      width: 100%;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 20px auto 32px;
+      padding: 0 24px;
+    }
+    @media (max-width: 640px) {
+      header.hero { padding: 20px 16px; }
+      main { padding: 0 16px; margin-top: 16px; }
+    }
+
+    /* Selector de rutas (5 tabs accesibles) */
+    .rutas-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ruta-tab {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 600;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--blanco);
+      color: var(--texto);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .ruta-tab:hover { background: var(--superficie-suave); border-color: var(--borde-fuerte); }
+    .ruta-tab .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .ruta-tab .cnt {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--texto-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .ruta-tab.activo {
+      border-color: transparent;
+    }
+    .ruta-tab:focus-visible,
+    .btn:focus-visible,
+    .parada-card button:focus-visible,
+    .nav-enlace:focus-visible {
+      outline: 2px solid var(--azul-inst);
+      outline-offset: 2px;
+    }
+
+    /* Banner de proximidad GPS (mecanica estilo rutas) */
+    .banner-proximidad {
+      display: none;
+      background: var(--blanco);
+      border: 2px solid var(--azul-inst);
+      border-left: 8px solid var(--azul-inst);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .banner-proximidad.visible { display: flex; }
+    .prox-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--azul-inst);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .prox-titulo {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--texto);
+    }
+
+    /* Botones sobrios (grilla 4px) */
+    .btn {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--blanco);
+      color: var(--texto);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .btn:hover { background: var(--superficie-suave); }
+    .btn-primario {
+      background: var(--azul-inst);
+      border-color: var(--azul-inst);
+      color: var(--blanco);
+    }
+    .btn-primario:hover {
+      background: var(--azul-inst-hover);
+      border-color: var(--azul-inst-hover);
+    }
+    .btn-chico {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+    }
+    .btn-activo-suave {
+      background: #EEF2FA;
+      border-color: var(--azul-inst);
+      color: var(--azul-inst);
+    }
+    .btn-activo-suave:hover {
+      background: #E2E9F7;
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    /* Layout principal: Mapa + Panel de paradas */
+    .layout-ruta {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout-ruta { grid-template-columns: 1fr; }
+    }
+
+    .tarjeta {
+      background: var(--blanco);
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Cabecera de la ruta activa + barra de controles GPS */
+    .ruta-resumen {
+      padding: 20px;
+      border-bottom: 1px solid var(--borde);
+      border-top: 5px solid var(--azul-inst);
+    }
+    .ruta-meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--texto-sec);
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-pill {
+      background: var(--superficie-suave);
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+    .ruta-resumen h2 {
+      font-weight: 900;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      color: var(--texto);
+      margin-bottom: 4px;
+    }
+    .ruta-sub {
+      font-weight: 300;
+      font-size: 0.95rem;
+      color: var(--texto-sec);
+      margin-bottom: 12px;
+    }
+    .ruta-desc {
+      font-weight: 400;
+      font-size: 0.875rem;
+      color: var(--texto);
+      margin-bottom: 14px;
+    }
+    .aviso-ruta {
+      background: var(--alerta-bg);
+      color: var(--alerta-txt);
+      border: 1px solid rgba(146, 64, 14, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.8125rem;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .controles-gps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .estado-gps {
+      font-size: 0.8125rem;
+      color: var(--texto-muted);
+      margin-top: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Barra discreta de capa de mapa (Calles / Satelite) */
+    .mapa-barra {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--fondo);
+      border-bottom: 1px solid var(--borde);
+      font-size: 0.78rem;
+      color: var(--texto-muted);
+    }
+    .mapa-capas {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .btn-capa {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--blanco);
+      color: var(--texto-sec);
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .btn-capa:hover { background: var(--superficie-suave); color: var(--texto); }
+    .btn-capa.activo {
+      background: var(--azul-inst);
+      border-color: var(--azul-inst);
+      color: var(--blanco);
+    }
+    .btn-capa:focus-visible { outline: 2px solid var(--azul-inst); outline-offset: 2px; }
+
+    /* Contenedor y superposiciones del mapa Leaflet */
+    .mapa-contenedor {
+      position: relative;
+      width: 100%;
+    }
+    #mapa {
+      width: 100%;
+      height: 430px;
+      background: var(--superficie-suave);
+      z-index: 1;
+    }
+    @media (max-width: 640px) {
+      #mapa { height: 340px; }
+    }
+    .mapa-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 850;
+      max-width: calc(100% - 104px);
+      background: var(--blanco);
+      color: var(--texto);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.14);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .mapa-hud-top.visible {
+      display: inline-flex;
+    }
+    .hud-punto {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--azul-inst);
+      flex-shrink: 0;
+    }
+    .hud-texto {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-mapa-centrar {
+      position: absolute;
+      right: 12px;
+      bottom: 28px;
+      z-index: 850;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--blanco);
+      color: var(--texto);
+      box-shadow: 0 2px 6px rgba(17, 24, 39, 0.14);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .btn-mapa-centrar:hover {
+      background: var(--superficie-suave);
+      border-color: var(--azul-inst);
+    }
+    .btn-mapa-centrar:focus-visible {
+      outline: 2px solid var(--azul-inst);
+      outline-offset: 2px;
+    }
+    .flecha-ruta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .pin-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 13px;
+      border: 2px solid #FEFEFE;
+      box-shadow: 0 2px 6px rgba(17, 24, 39, 0.30);
+    }
+    .pin-visitado {
+      outline: 3px solid #FEEE00;
+    }
+    .pin-usuario {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #4C67A7;
+      border: 3px solid #FEFEFE;
+      box-shadow: 0 0 0 4px rgba(76, 103, 167, 0.28);
+    }
+
+    /* Bloque Pasaporte + Como llegar */
+    .bloque-info-extra {
+      padding: 16px 20px;
+      border-top: 1px solid var(--borde);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .progreso-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .progreso-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .progreso-track {
+      height: 8px;
+      background: var(--superficie-suave);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .progreso-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--azul-inst);
+      transition: width 200ms ease;
+    }
+    .sello-logrado {
+      display: none;
+      background: var(--ok-bg);
+      color: var(--ok-txt);
+      border: 1px solid rgba(22, 101, 52, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    .sello-logrado.visible { display: block; }
+
+    details.como-llegar {
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--fondo);
+    }
+    details.como-llegar summary {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--texto);
+    }
+    details.como-llegar ul {
+      margin: 8px 0 0 18px;
+      font-size: 0.8125rem;
+      color: var(--texto-sec);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Lista de paradas */
+    .panel-paradas-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--borde);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .panel-paradas-head h3 {
+      font-weight: 900;
+      font-size: 1rem;
+    }
+    .lista-paradas {
+      display: flex;
+      flex-direction: column;
+    }
+    .parada-card {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--borde);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background-color 150ms ease;
+    }
+    .parada-card:last-child { border-bottom: none; }
+    .parada-card.activa { background: #F0F4FA; }
+    .parada-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .parada-ident {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .parada-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.8125rem;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .parada-nombre {
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--texto);
+    }
+    .parada-dist {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--texto-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .tag-visitada {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--ok-bg);
+      color: var(--ok-txt);
+      border: 1px solid rgba(22, 101, 52, 0.25);
+    }
+    .parada-resumen {
+      font-size: 0.8125rem;
+      font-weight: 300;
+      color: var(--texto-sec);
+    }
+    .parada-relato {
+      display: none;
+      font-size: 0.8125rem;
+      color: var(--texto);
+      background: var(--fondo);
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .parada-relato.abierto { display: block; }
+    .parada-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Reproductor inferior fijo tipo podcast */
+    .reproductor-fijo {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--blanco);
+      border-top: 2px solid var(--azul-inst);
+      box-shadow: 0 -4px 16px rgba(17, 24, 39, 0.08);
+      z-index: 1000;
+      padding: 12px 20px;
+    }
+    .reproductor-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rep-fila-superior {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .rep-info {
+      min-width: 200px;
+      flex: 1 1 240px;
+    }
+    .rep-titulo {
+      font-weight: 900;
+      font-size: 0.875rem;
+      color: var(--texto);
+    }
+    .rep-estado {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--texto-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .rep-controles {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rep-progreso-fila {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .rep-slider {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 6px;
+      accent-color: var(--azul-inst);
+      cursor: pointer;
+    }
+    .rep-slider:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .rep-slider:focus-visible {
+      outline: 2px solid var(--azul-inst);
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+    .rep-tiempo {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--texto-sec);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-width: 92px;
+      text-align: right;
+    }
+
+    footer {
+      max-width: 1200px;
+      margin: 24px auto 0;
+      padding: 20px 24px;
+      font-size: 0.8125rem;
+      color: var(--texto-sec);
+      border-top: 1px solid var(--borde);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { color: var(--azul-inst); font-weight: 600; }
+
+    svg.ic {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
+
+  <div class="cinta-proto">
+    <span>Prototipo funcional · Coordenadas GPS referenciales sujetas a validación en terreno</span>
+    <span>Si falta el archivo .mp3 oficial en web/audios/, usa narración de demostración</span>
+  </div>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-top-row">
+        <span class="kicker">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</span>
+        <a class="nav-enlace" href="index.html">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          Ver Catálogo de Servicios
+        </a>
+      </div>
+      <h1>Rutas Audioguiadas de San Antonio</h1>
+      <p class="lema">Herencia costera y memoria del litoral. Recorre 5 circuitos patrimoniales y naturales con seguimiento GPS, audios por parada y pasaporte local.</p>
+    </div>
+  </header>
+  <div class="franja-territorio" aria-hidden="true">
+    <div style="background:#F49935"></div>
+    <div style="background:#16B7CB"></div>
+    <div style="background:#EC6B83"></div>
+    <div style="background:#ADCC54"></div>
+  </div>
+
+  <main id="contenido-principal">
+    <nav class="rutas-selector" id="tabs-rutas" role="tablist" aria-label="Seleccionar ruta audioguiada"></nav>
+
+    <section class="banner-proximidad" id="banner-proximidad" aria-live="polite">
+      <div>
+        <div class="prox-eyebrow" id="prox-eyebrow">Parada alcanzada</div>
+        <div class="prox-titulo" id="prox-titulo"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primario" id="btn-prox-escuchar">Escuchar parada ahora</button>
+        <button type="button" class="btn" id="btn-prox-cerrar">Cerrar aviso</button>
+      </div>
+    </section>
+
+    <div class="layout-ruta">
+      <!-- COLUMNA IZQUIERDA: RESUMEN + MAPA + PASAPORTE -->
+      <section class="tarjeta" aria-label="Mapa y detalles de la ruta">
+        <div class="ruta-resumen" id="ruta-resumen">
+          <div class="ruta-meta-tags" id="ruta-meta-tags"></div>
+          <h2 id="ruta-nombre"></h2>
+          <div class="ruta-sub" id="ruta-sub"></div>
+          <p class="ruta-desc" id="ruta-desc"></p>
+          <div class="aviso-ruta" id="ruta-aviso" hidden></div>
+
+          <div class="controles-gps">
+            <button type="button" class="btn btn-primario" id="btn-gps" aria-pressed="false">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+              <span id="txt-btn-gps">Iniciar ruta con GPS</span>
+            </button>
+            <button type="button" class="btn" id="btn-simular">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+              Simular avance GPS (demo oficina)
+            </button>
+            <button type="button" class="btn" id="btn-invertir" aria-pressed="false">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+              <span id="txt-btn-invertir">Invertir sentido</span>
+            </button>
+            <a class="btn" id="btn-catalogo-cerca" href="index.html">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              Dónde comer o alojar cerca
+            </a>
+          </div>
+          <div class="estado-gps" id="estado-gps" aria-live="polite">GPS inactivo. Puedes tocar cualquier parada en el mapa o usar el simulador para probar el recorrido.</div>
+        </div>
+
+        <div class="mapa-barra">
+          <span id="mapa-fuente-estado">Mapa base cargando...</span>
+          <div class="mapa-capas" role="group" aria-label="Vista del mapa">
+            <button type="button" class="btn-capa activo" data-capa="calles" aria-pressed="true">Calles</button>
+            <button type="button" class="btn-capa" data-capa="satelite" aria-pressed="false">Satélite</button>
+          </div>
+        </div>
+        <div class="mapa-contenedor">
+          <div class="mapa-hud-top" id="mapa-hud-top" aria-live="polite">
+            <span class="hud-punto" id="hud-punto" aria-hidden="true"></span>
+            <span class="hud-texto" id="hud-texto"></span>
+          </div>
+          <div id="mapa" role="region" aria-label="Mapa interactivo de la ruta"></div>
+          <button type="button" class="btn-mapa-centrar" id="btn-centrar-mapa" aria-label="Centrar mapa en tu ubicación o en la ruta completa">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+            Centrar
+          </button>
+        </div>
+
+        <div class="bloque-info-extra">
+          <div class="progreso-bar-wrap">
+            <div class="progreso-head">
+              <span id="progreso-titulo">Pasaporte del Litoral</span>
+              <span id="progreso-cifra">0 / 0 paradas</span>
+            </div>
+            <div class="progreso-track">
+              <div class="progreso-fill" id="progreso-fill"></div>
+            </div>
+            <div class="sello-logrado" id="sello-logrado"></div>
+          </div>
+
+          <details class="como-llegar">
+            <summary>Cómo llegar al inicio de esta ruta</summary>
+            <ul id="lista-como-llegar"></ul>
+          </details>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <a class="btn btn-chico" id="btn-drive-oficial" href="#" target="_blank" rel="noopener noreferrer">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+              Carpeta oficial de audios en Drive
+            </a>
+            <button type="button" class="btn btn-chico" id="btn-reiniciar-progreso">Reiniciar progreso</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: PARADAS NUMERADAS -->
+      <section class="tarjeta" aria-label="Paradas del recorrido">
+        <div class="panel-paradas-head">
+          <h3 id="titulo-paradas">Paradas del recorrido</h3>
+          <span style="font-size:0.75rem; color:var(--texto-muted);" id="sub-paradas">Toca una parada para ubicarla o escuchar</span>
+        </div>
+        <div class="lista-paradas" id="lista-paradas"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div>
+      <strong>Oficina de Turismo · Ilustre Municipalidad de San Antonio</strong> · 2026-2027<br />
+      Contacto oficial: <a href="mailto:turismomunicipal.sanantonio@gmail.com">turismomunicipal.sanantonio@gmail.com</a>
+    </div>
+    <div>
+      <a href="https://linktr.ee/TurismoIMSA" target="_blank" rel="noopener noreferrer">Redes y enlaces Turismo San Antonio</a>
+    </div>
+  </footer>
+
+  <!-- REPRODUCTOR FIJO INFERIOR -->
+  <section class="reproductor-fijo" aria-label="Reproductor de audioguía">
+    <div class="reproductor-inner">
+      <div class="rep-fila-superior">
+        <div class="rep-info">
+          <div class="rep-titulo" id="rep-titulo">Selecciona una parada para escuchar el relato</div>
+          <div class="rep-estado" id="rep-estado">Audio listo · Sin datos personales recolectados</div>
+        </div>
+        <div class="rep-controles">
+          <button type="button" class="btn btn-primario btn-chico" id="btn-rep-toggle" disabled>Reproducir</button>
+          <button type="button" class="btn btn-chico" id="btn-rep-back15" disabled aria-label="Retroceder 15 segundos">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            -15s
+          </button>
+          <button type="button" class="btn btn-chico" id="btn-rep-stop" disabled>Detener</button>
+          <button type="button" class="btn btn-chico" id="btn-rep-vel" title="Cambiar velocidad de lectura">1x</button>
+        </div>
+      </div>
+      <div class="rep-progreso-fila">
+        <label class="sr-only" for="rep-progreso">Avance del audio</label>
+        <input type="range" id="rep-progreso" class="rep-slider" min="0" max="100" step="0.1" value="0" disabled />
+        <span class="rep-tiempo" id="rep-tiempo">00:00 / 00:00</span>
+      </div>
+    </div>
+    <audio id="audio-real" preload="none" hidden></audio>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="rutas_datos.js"></script>
+  <script>
+    const RUTAS = Array.isArray(window.RUTAS_SAN_ANTONIO) ? window.RUTAS_SAN_ANTONIO : [];
+    const STORAGE_KEY = "turismo_san_antonio_rutas_visitadas_v1";
+    const RADIO_PROXIMIDAD_M = 50;
+
+    const ICONOS = {
+      play: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      book: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+      pin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+      check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+    };
+
+    const esc = (str) => String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+    const urlSegura = (u) => {
+      const s = String(u ?? "").trim();
+      return /^(https?:\/\/|mailto:|index\.html|audios\/)/i.test(s) ? s : null;
+    };
+
+    const codificarRutaAudio = (ruta) =>
+      ruta.split("/").map(seg => encodeURIComponent(seg)).join("/");
+
+    function cargarVisitadas() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function guardarVisitadas() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(estado.visitadas));
+      } catch { /* modo privado sin storage */ }
+    }
+
+    const estado = {
+      rutaId: RUTAS[0] ? RUTAS[0].id : "",
+      invertidas: {},
+      paradaActiva: null,
+      paradaProximidad: null,
+      visitadas: cargarVisitadas(),
+      gpsWatchId: null,
+      recorridoIniciado: false,
+      simActivo: false,
+      posUsuario: null,
+      simIndex: -1,
+      velocidad: 1.0,
+      modoAudio: "idle", // "idle" | "mp3" | "tts"
+      reproduciendo: false,
+      audioPendienteAutoplay: false
+    };
+
+    let mapa = null;
+    let capaBase = null;
+    let capaRuta = null;
+    let marcadorUsuario = null;
+    let tipoCapaActual = "calles";
+    let erroresOsm = 0;
+    let wakeLockSentinel = null;
+    let arrastrandoSlider = false;
+    const marcadoresParadas = new Map();
+
+    function obtenerRutaActual() {
+      return RUTAS.find(r => r.id === estado.rutaId) || RUTAS[0];
+    }
+
+    function obtenerParadasOrdenadas(ruta) {
+      const lista = estado.invertidas[ruta.id] ? [...ruta.paradas].reverse() : ruta.paradas;
+      return lista.map((p, idx) => ({
+        ...p,
+        idOriginal: p.orden,
+        ordenVisible: idx + 1
+      }));
+    }
+
+    function obtenerParadaPorId(ruta, idOriginal) {
+      return obtenerParadasOrdenadas(ruta).find(p => p.idOriginal === idOriginal) || null;
+    }
+
+    function claveParada(rutaId, idOriginal) {
+      return `${rutaId}_${idOriginal}`;
+    }
+
+    function estaVisitada(rutaId, idOriginal) {
+      return Boolean(estado.visitadas[claveParada(rutaId, idOriginal)]);
+    }
+
+    function marcarVisitada(rutaId, idOriginal) {
+      estado.visitadas[claveParada(rutaId, idOriginal)] = true;
+      guardarVisitadas();
+    }
+
+    function distanciaMetros(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (g) => (g * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function formatearDistancia(m) {
+      if (m == null) return "";
+      return m < 1000 ? `A ${m} m` : `A ${(m / 1000).toFixed(1).replace(".", ",")} km`;
+    }
+
+    function formatearTiempo(seg) {
+      if (!Number.isFinite(seg) || seg < 0) return "00:00";
+      const total = Math.floor(seg);
+      const min = Math.floor(total / 60);
+      const sec = total % 60;
+      return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    }
+
+    // ================= WAKE LOCK (EVITAR APAGADO DE PANTALLA EN TERRENO) =================
+    async function activarWakeLock() {
+      if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
+      try {
+        if (wakeLockSentinel) return;
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+        });
+      } catch {
+        wakeLockSentinel = null;
+      }
+    }
+
+    async function liberarWakeLock() {
+      if (!wakeLockSentinel) return;
+      try {
+        await wakeLockSentinel.release();
+      } catch {}
+      wakeLockSentinel = null;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && estado.gpsWatchId !== null) {
+        activarWakeLock();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      liberarWakeLock();
+    });
+
+    // ================= MAPA LEAFLET (POLITICA OSM + FALLBACK AUTOMATICO) =================
+    // Politica de OpenStreetMap: exige cabecera HTTP Referer valida y atribucion completa.
+    // Al abrir el HTML directo desde disco (file://), el navegador no envia Referer y OSM bloquea los tiles.
+    // En http(s) usamos OSM cumpliendo su politica (con fallback automatico si un bloqueador quita Referer);
+    // en file:// usamos Esri World Street Map para que el mapa cargue de inmediato sin errores.
+    const ES_PROTOCOLO_HTTP = window.location.protocol === "http:" || window.location.protocol === "https:";
+
+    function crearCapaBase(modo, forzarEsri = false) {
+      if (modo === "satelite") {
+        return {
+          etiqueta: "Vista satelital (Esri)",
+          layer: L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            {
+              maxZoom: 18,
+              attribution: "Imágenes &copy; Esri"
+            }
+          )
+        };
+      }
+
+      if (ES_PROTOCOLO_HTTP && !forzarEsri) {
+        const osmLayer = L.tileLayer(
+          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          {
+            maxZoom: 19,
+            referrerPolicy: "strict-origin-when-cross-origin",
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
+          }
+        );
+        // Si un bloqueador de privacidad elimina el Referer y OSM devuelve 403, cambiar automaticamente a Esri
+        osmLayer.on("tileerror", () => {
+          erroresOsm += 1;
+          if (erroresOsm >= 2 && tipoCapaActual === "calles") {
+            aplicarCapaBase("calles", true);
+          }
+        });
+        return {
+          etiqueta: "Mapa de calles (OpenStreetMap)",
+          layer: osmLayer
+        };
+      }
+
+      const motivo = ES_PROTOCOLO_HTTP
+        ? "Mapa de calles (Esri · respaldo automático por bloqueo de Referer)"
+        : "Mapa de calles (Esri · modo archivo local)";
+      return {
+        etiqueta: motivo,
+        layer: L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+          {
+            maxZoom: 18,
+            attribution: "Tiles &copy; Esri"
+          }
+        )
+      };
+    }
+
+    function aplicarCapaBase(modo, forzarEsri = false) {
+      if (!mapa) return;
+      tipoCapaActual = modo;
+      if (capaBase) mapa.removeLayer(capaBase);
+      const cfg = crearCapaBase(modo, forzarEsri);
+      capaBase = cfg.layer.addTo(mapa);
+      const lbl = document.getElementById("mapa-fuente-estado");
+      if (lbl) lbl.textContent = cfg.etiqueta;
+
+      document.querySelectorAll(".btn-capa").forEach(btn => {
+        const act = btn.dataset.capa === modo;
+        btn.classList.toggle("activo", act);
+        btn.setAttribute("aria-pressed", String(act));
+      });
+    }
+
+    function inicializarMapa() {
+      if (typeof window.L === "undefined") {
+        document.getElementById("mapa").innerHTML =
+          '<div style="padding:32px;text-align:center;color:var(--texto-sec);">Mapa interactivo no disponible sin conexión a internet. Puedes seguir usando la lista de paradas y los relatos abajo.</div>';
+        const lbl = document.getElementById("mapa-fuente-estado");
+        if (lbl) lbl.textContent = "Sin conexión al mapa";
+        return;
+      }
+      mapa = L.map("mapa", { scrollWheelZoom: false }).setView([-33.595, -71.612], 14);
+      aplicarCapaBase("calles", false);
+      capaRuta = L.layerGroup().addTo(mapa);
+
+      document.querySelectorAll(".btn-capa").forEach(btn => {
+        btn.addEventListener("click", () => {
+          erroresOsm = 0;
+          aplicarCapaBase(btn.dataset.capa, false);
+        });
+      });
+    }
+
+    function dibujarFlechasDireccion(paradas, color) {
+      for (let i = 0; i < paradas.length - 1; i += 1) {
+        const a = paradas[i];
+        const b = paradas[i + 1];
+        const latMid = (a.lat + b.lat) / 2;
+        const dx = (b.lng - a.lng) * Math.cos((latMid * Math.PI) / 180);
+        const dy = -(b.lat - a.lat);
+        if (dx === 0 && dy === 0) continue;
+        const angulo = Math.atan2(dy, dx) * (180 / Math.PI);
+        const distSeg = distanciaMetros(a.lat, a.lng, b.lat, b.lng);
+        const fracciones = distSeg > 700 ? [0.34, 0.66] : [0.5];
+
+        fracciones.forEach(t => {
+          const lat = a.lat + (b.lat - a.lat) * t;
+          const lng = a.lng + (b.lng - a.lng) * t;
+          const iconFlecha = L.divIcon({
+            className: "",
+            html: `<div class="flecha-ruta" style="transform:rotate(${angulo.toFixed(1)}deg)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5 L13.5 8 L3 13.5 L6 8 Z" fill="${esc(color)}" stroke="#FEFEFE" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></svg></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          });
+          L.marker([lat, lng], {
+            icon: iconFlecha,
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: 200
+          }).addTo(capaRuta);
+        });
+      }
+    }
+
+    function dibujarMapaRuta(ruta, ajustarVista = true) {
+      if (!mapa || !capaRuta) return;
+      capaRuta.clearLayers();
+      marcadoresParadas.clear();
+
+      const paradas = obtenerParadasOrdenadas(ruta);
+      const coords = paradas.map(p => [p.lat, p.lng]);
+      L.polyline(coords, {
+        color: ruta.color,
+        weight: 5,
+        opacity: 0.9,
+        lineJoin: "round"
+      }).addTo(capaRuta);
+
+      dibujarFlechasDireccion(paradas, ruta.color);
+
+      paradas.forEach(p => {
+        const visit = estaVisitada(ruta.id, p.idOriginal);
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="pin-num ${visit ? "pin-visitado" : ""}" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.ordenVisible}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+        const marker = L.marker([p.lat, p.lng], { icon })
+          .addTo(capaRuta)
+          .bindPopup(`<strong>${p.ordenVisible}. ${esc(p.nombre)}</strong><br/>${esc(p.resumen)}`);
+        marker.on("click", () => seleccionarParada(p.idOriginal, false));
+        marcadoresParadas.set(p.idOriginal, marker);
+      });
+
+      if (ajustarVista && coords.length) {
+        const bounds = L.latLngBounds(coords);
+        mapa.fitBounds(bounds, { padding: [44, 44] });
+      }
+
+      if (estado.posUsuario) {
+        actualizarMarcadorUsuario(estado.posUsuario.lat, estado.posUsuario.lng);
+      }
+    }
+
+    function actualizarMarcadorUsuario(lat, lng) {
+      if (!mapa) return;
+      const iconUsr = L.divIcon({
+        className: "",
+        html: '<div class="pin-usuario" title="Tu ubicación"></div>',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8]
+      });
+      if (!marcadorUsuario) {
+        marcadorUsuario = L.marker([lat, lng], { icon: iconUsr, zIndexOffset: 500 }).addTo(mapa);
+      } else {
+        marcadorUsuario.setLatLng([lat, lng]);
+      }
+    }
+
+    function actualizarHudMapa(ruta) {
+      const hud = document.getElementById("mapa-hud-top");
+      const punto = document.getElementById("hud-punto");
+      const texto = document.getElementById("hud-texto");
+      if (!hud || !punto || !texto) return;
+
+      const activo = (estado.gpsWatchId !== null || estado.simActivo) && Boolean(estado.posUsuario);
+      if (!activo) {
+        hud.classList.remove("visible");
+        return;
+      }
+
+      const paradas = obtenerParadasOrdenadas(ruta);
+      const siguiente = paradas.find(p => !estaVisitada(ruta.id, p.idOriginal));
+      punto.style.backgroundColor = ruta.color;
+
+      if (siguiente) {
+        const dist = distanciaMetros(estado.posUsuario.lat, estado.posUsuario.lng, siguiente.lat, siguiente.lng);
+        texto.textContent = `${formatearDistancia(dist)} · Parada ${siguiente.ordenVisible}: ${siguiente.nombre}`;
+      } else {
+        texto.textContent = `Ruta completada · ${paradas.length}/${paradas.length} paradas`;
+      }
+      hud.classList.add("visible");
+    }
+
+    function centrarMapa() {
+      if (!mapa) return;
+      const ruta = obtenerRutaActual();
+      const paradas = obtenerParadasOrdenadas(ruta);
+      const coords = paradas.map(p => [p.lat, p.lng]);
+
+      if (estado.posUsuario) {
+        const centro = mapa.getCenter();
+        const distCentro = distanciaMetros(centro.lat, centro.lng, estado.posUsuario.lat, estado.posUsuario.lng);
+        if (distCentro > 30 || mapa.getZoom() < 15) {
+          mapa.setView([estado.posUsuario.lat, estado.posUsuario.lng], 16, { animate: true });
+          return;
+        }
+      }
+      if (coords.length) {
+        mapa.fitBounds(L.latLngBounds(coords), { padding: [44, 44] });
+      }
+    }
+
+    document.getElementById("btn-centrar-mapa").addEventListener("click", centrarMapa);
+
+    // ================= AUDIO (MP3 REAL + FALLBACK VOZ EN ESPAÑOL) =================
+    const audioEl = document.getElementById("audio-real");
+    const btnToggle = document.getElementById("btn-rep-toggle");
+    const btnBack15 = document.getElementById("btn-rep-back15");
+    const btnStop = document.getElementById("btn-rep-stop");
+    const btnVel = document.getElementById("btn-rep-vel");
+    const repProgreso = document.getElementById("rep-progreso");
+    const repTiempo = document.getElementById("rep-tiempo");
+
+    function actualizarBarraTiempo() {
+      if (estado.modoAudio === "mp3") {
+        const dur = audioEl.duration;
+        const cur = audioEl.currentTime || 0;
+        const tieneDur = Number.isFinite(dur) && dur > 0;
+        repProgreso.disabled = !tieneDur;
+        btnBack15.disabled = false;
+        if (tieneDur) {
+          if (!arrastrandoSlider) {
+            repProgreso.value = ((cur / dur) * 100).toFixed(2);
+          }
+          repTiempo.textContent = `${formatearTiempo(cur)} / ${formatearTiempo(dur)}`;
+        } else {
+          repProgreso.value = "0";
+          repTiempo.textContent = `${formatearTiempo(cur)} / 00:00`;
+        }
+      } else if (estado.modoAudio === "tts") {
+        repProgreso.value = "0";
+        repProgreso.disabled = true;
+        btnBack15.disabled = true;
+        repTiempo.textContent = "--:-- / --:--";
+      } else {
+        repProgreso.value = "0";
+        repProgreso.disabled = true;
+        btnBack15.disabled = true;
+        repTiempo.textContent = "00:00 / 00:00";
+      }
+    }
+
+    audioEl.addEventListener("loadedmetadata", actualizarBarraTiempo);
+    audioEl.addEventListener("durationchange", actualizarBarraTiempo);
+    audioEl.addEventListener("timeupdate", actualizarBarraTiempo);
+    audioEl.addEventListener("ended", () => {
+      if (estado.modoAudio !== "mp3") return;
+      estado.reproduciendo = false;
+      btnToggle.textContent = "Reproducir";
+      btnStop.disabled = true;
+      document.getElementById("rep-estado").textContent = "Relato finalizado";
+      actualizarBarraTiempo();
+    });
+
+    function detenerAudio() {
+      audioEl.onerror = null;
+      try {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      } catch {}
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      estado.reproduciendo = false;
+      estado.modoAudio = "idle";
+      estado.audioPendienteAutoplay = false;
+      btnToggle.textContent = "Reproducir";
+      btnStop.disabled = true;
+      actualizarBarraTiempo();
+    }
+
+    function reproducirTTS(ruta, parada) {
+      if (!("speechSynthesis" in window)) {
+        document.getElementById("rep-estado").textContent =
+          "Audio .mp3 pendiente y este navegador no soporta lectura de voz. Usa el botón Leer relato.";
+        actualizarBarraTiempo();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const texto = `Parada ${parada.ordenVisible}: ${parada.nombre}. ${parada.relato}`;
+      const utt = new SpeechSynthesisUtterance(texto);
+      utt.lang = "es-CL";
+      utt.rate = estado.velocidad;
+      utt.onend = () => {
+        estado.reproduciendo = false;
+        btnToggle.textContent = "Reproducir";
+        btnStop.disabled = true;
+        document.getElementById("rep-estado").textContent = "Relato finalizado";
+      };
+      estado.modoAudio = "tts";
+      estado.reproduciendo = true;
+      btnToggle.disabled = false;
+      btnToggle.textContent = "Pausar";
+      btnStop.disabled = false;
+      document.getElementById("rep-estado").textContent = parada.audio
+        ? "Audio .mp3 no encontrado · Relato de demostración (voz del navegador)"
+        : "Audio oficial pendiente para esta ruta · Relato de demostración (voz del navegador)";
+      actualizarBarraTiempo();
+      window.speechSynthesis.speak(utt);
+    }
+
+    function reproducirParada(idOriginal, opciones = {}) {
+      const ruta = obtenerRutaActual();
+      const parada = obtenerParadaPorId(ruta, idOriginal);
+      if (!parada) return;
+      const esAutoplay = Boolean(opciones.esAutoplay);
+
+      detenerAudio();
+      estado.paradaActiva = parada.idOriginal;
+      marcarVisitada(ruta.id, parada.idOriginal);
+      renderProgreso(ruta);
+      renderListaParadas(ruta);
+      dibujarMapaRuta(ruta, false);
+      actualizarHudMapa(ruta);
+
+      document.getElementById("rep-titulo").textContent = `${parada.ordenVisible}. ${parada.nombre} · ${ruta.nombre}`;
+      document.getElementById("rep-estado").textContent = "Cargando audio oficial...";
+      btnToggle.disabled = false;
+      btnStop.disabled = false;
+
+      const srcSafe = urlSegura(parada.audio);
+      if (!srcSafe) {
+        reproducirTTS(ruta, parada);
+        return;
+      }
+
+      let fallbackActivado = false;
+      const activarFallback = () => {
+        if (fallbackActivado) return;
+        fallbackActivado = true;
+        audioEl.onerror = null;
+        reproducirTTS(ruta, parada);
+      };
+
+      estado.modoAudio = "mp3";
+      audioEl.src = codificarRutaAudio(srcSafe);
+      audioEl.playbackRate = estado.velocidad;
+      audioEl.onerror = activarFallback;
+      actualizarBarraTiempo();
+
+      const promesa = audioEl.play();
+      if (promesa && typeof promesa.then === "function") {
+        promesa.then(() => {
+          estado.modoAudio = "mp3";
+          estado.reproduciendo = true;
+          estado.audioPendienteAutoplay = false;
+          btnToggle.textContent = "Pausar";
+          btnStop.disabled = false;
+          document.getElementById("rep-estado").textContent = "Reproduciendo audio oficial (.mp3)";
+          actualizarBarraTiempo();
+        }).catch((err) => {
+          if (err && err.name === "AbortError") return;
+          if (err && err.name === "NotAllowedError") {
+            estado.modoAudio = "mp3";
+            estado.reproduciendo = false;
+            estado.audioPendienteAutoplay = true;
+            btnToggle.textContent = "Reproducir";
+            btnStop.disabled = true;
+            document.getElementById("rep-estado").textContent = esAutoplay
+              ? "Autoplay bloqueado por el navegador · Toca Escuchar parada ahora o Reproducir"
+              : "Toca Reproducir para iniciar el audio oficial (.mp3)";
+            actualizarBarraTiempo();
+            return;
+          }
+          activarFallback();
+        });
+      }
+    }
+
+    btnToggle.addEventListener("click", () => {
+      if (estado.paradaActiva == null) return;
+      if (estado.modoAudio === "mp3") {
+        if (audioEl.paused || audioEl.ended) {
+          if (audioEl.ended) {
+            audioEl.currentTime = 0;
+          }
+          const promesa = audioEl.play();
+          if (promesa && typeof promesa.then === "function") {
+            promesa.then(() => {
+              estado.reproduciendo = true;
+              estado.audioPendienteAutoplay = false;
+              btnToggle.textContent = "Pausar";
+              btnStop.disabled = false;
+              document.getElementById("rep-estado").textContent = "Reproduciendo audio oficial (.mp3)";
+            }).catch(() => {});
+          }
+        } else {
+          audioEl.pause();
+          estado.reproduciendo = false;
+          btnToggle.textContent = "Reproducir";
+          document.getElementById("rep-estado").textContent = "En pausa";
+        }
+      } else if (estado.modoAudio === "tts" && "speechSynthesis" in window) {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+          estado.reproduciendo = true;
+          btnToggle.textContent = "Pausar";
+          document.getElementById("rep-estado").textContent = "Relato de demostración (voz del navegador)";
+        } else if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          estado.reproduciendo = false;
+          btnToggle.textContent = "Reproducir";
+          document.getElementById("rep-estado").textContent = "En pausa";
+        } else {
+          reproducirParada(estado.paradaActiva);
+        }
+      } else {
+        reproducirParada(estado.paradaActiva);
+      }
+    });
+
+    btnBack15.addEventListener("click", () => {
+      if (estado.modoAudio !== "mp3") return;
+      audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 15);
+      actualizarBarraTiempo();
+    });
+
+    btnStop.addEventListener("click", () => {
+      detenerAudio();
+      document.getElementById("rep-estado").textContent = "Reproducción detenida";
+    });
+
+    btnVel.addEventListener("click", () => {
+      estado.velocidad = estado.velocidad === 1.0 ? 1.25 : (estado.velocidad === 1.25 ? 1.5 : 1.0);
+      btnVel.textContent = `${estado.velocidad}x`;
+      if (estado.modoAudio === "mp3") {
+        audioEl.playbackRate = estado.velocidad;
+      }
+    });
+
+    repProgreso.addEventListener("pointerdown", () => { arrastrandoSlider = true; });
+    repProgreso.addEventListener("pointerup", () => { arrastrandoSlider = false; });
+    repProgreso.addEventListener("pointercancel", () => { arrastrandoSlider = false; });
+    repProgreso.addEventListener("input", () => {
+      if (estado.modoAudio !== "mp3") return;
+      const dur = audioEl.duration;
+      if (!Number.isFinite(dur) || dur <= 0) return;
+      const destino = (Number(repProgreso.value) / 100) * dur;
+      audioEl.currentTime = destino;
+      repTiempo.textContent = `${formatearTiempo(destino)} / ${formatearTiempo(dur)}`;
+    });
+    repProgreso.addEventListener("change", () => {
+      arrastrandoSlider = false;
+      actualizarBarraTiempo();
+    });
+
+    // ================= GPS REAL + SIMULADOR DE OFICINA =================
+    function evaluarProximidad(lat, lng, esSimulado = false) {
+      const ruta = obtenerRutaActual();
+      const paradas = obtenerParadasOrdenadas(ruta);
+      estado.posUsuario = { lat, lng };
+      actualizarMarcadorUsuario(lat, lng);
+
+      let masCercana = null;
+      let distMin = Infinity;
+      let pendienteEnRadio = null;
+      let distPendiente = Infinity;
+
+      paradas.forEach(p => {
+        const d = distanciaMetros(lat, lng, p.lat, p.lng);
+        if (d < distMin) {
+          distMin = d;
+          masCercana = p;
+        }
+        if (!estaVisitada(ruta.id, p.idOriginal) && d <= RADIO_PROXIMIDAD_M && d < distPendiente) {
+          distPendiente = d;
+          pendienteEnRadio = p;
+        }
+      });
+
+      const objetivo = pendienteEnRadio || (masCercana && distMin <= RADIO_PROXIMIDAD_M ? masCercana : null);
+      const distObjetivo = pendienteEnRadio ? distPendiente : distMin;
+
+      renderListaParadas(ruta);
+
+      if (objetivo) {
+        const yaVisitada = estaVisitada(ruta.id, objetivo.idOriginal);
+        marcarVisitada(ruta.id, objetivo.idOriginal);
+        renderProgreso(ruta);
+        dibujarMapaRuta(ruta, false);
+
+        if (!yaVisitada || esSimulado) {
+          estado.paradaProximidad = objetivo.idOriginal;
+          document.getElementById("prox-eyebrow").textContent =
+            esSimulado
+              ? `Simulación GPS · Parada ${objetivo.ordenVisible}`
+              : `Llegaste a Parada ${objetivo.ordenVisible} (${distObjetivo} m)`;
+          document.getElementById("prox-titulo").textContent = objetivo.nombre;
+          document.getElementById("banner-proximidad").classList.add("visible");
+          try {
+            if (navigator.vibrate) navigator.vibrate([90, 40, 90]);
+          } catch {}
+
+          if (estado.recorridoIniciado) {
+            reproducirParada(objetivo.idOriginal, { esAutoplay: true });
+          }
+        }
+        document.getElementById("estado-gps").textContent =
+          `${esSimulado ? "[Simulador] " : ""}En Parada ${objetivo.ordenVisible}: ${objetivo.nombre} (${distObjetivo} m).`;
+      } else if (masCercana) {
+        const siguiente = paradas.find(p => !estaVisitada(ruta.id, p.idOriginal)) || masCercana;
+        const dSig = distanciaMetros(lat, lng, siguiente.lat, siguiente.lng);
+        document.getElementById("estado-gps").textContent =
+          `GPS activo · Siguiente parada: ${siguiente.ordenVisible}. ${siguiente.nombre} (${formatearDistancia(dSig)}).`;
+      }
+
+      actualizarHudMapa(ruta);
+    }
+
+    function detenerGPS() {
+      if (estado.gpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(estado.gpsWatchId);
+      }
+      estado.gpsWatchId = null;
+      liberarWakeLock();
+      const btnGps = document.getElementById("btn-gps");
+      btnGps.setAttribute("aria-pressed", "false");
+      document.getElementById("txt-btn-gps").textContent = "Iniciar ruta con GPS";
+      if (!estado.simActivo) {
+        estado.recorridoIniciado = false;
+      }
+      actualizarHudMapa(obtenerRutaActual());
+    }
+
+    document.getElementById("btn-gps").addEventListener("click", () => {
+      if (estado.gpsWatchId !== null) {
+        estado.simActivo = false;
+        detenerGPS();
+        document.getElementById("estado-gps").textContent = "GPS detenido. Puedes seguir explorando libremente.";
+        return;
+      }
+      if (!navigator.geolocation) {
+        document.getElementById("estado-gps").textContent =
+          "Este navegador no admite GPS. Usa el simulador o toca cualquier parada manualmente.";
+        return;
+      }
+      estado.simActivo = false;
+      estado.recorridoIniciado = true;
+      activarWakeLock();
+      document.getElementById("estado-gps").textContent = "Solicitando permiso de ubicación...";
+      estado.gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          document.getElementById("btn-gps").setAttribute("aria-pressed", "true");
+          document.getElementById("txt-btn-gps").textContent = "Detener GPS";
+          evaluarProximidad(pos.coords.latitude, pos.coords.longitude, false);
+        },
+        () => {
+          detenerGPS();
+          document.getElementById("estado-gps").textContent =
+            "No se obtuvo permiso de ubicación (en archivos locales algunos navegadores requieren HTTPS). Puedes probar con 'Simular avance GPS'.";
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    });
+
+    document.getElementById("btn-simular").addEventListener("click", () => {
+      detenerGPS();
+      const ruta = obtenerRutaActual();
+      const paradas = obtenerParadasOrdenadas(ruta);
+      if (!paradas.length) return;
+      estado.simActivo = true;
+      estado.recorridoIniciado = true;
+      estado.simIndex = (estado.simIndex + 1) % paradas.length;
+      const p = paradas[estado.simIndex];
+      if (mapa) mapa.setView([p.lat, p.lng], 16, { animate: true });
+      evaluarProximidad(p.lat, p.lng, true);
+    });
+
+    document.getElementById("btn-invertir").addEventListener("click", () => {
+      const ruta = obtenerRutaActual();
+      if (!ruta) return;
+      estado.invertidas[ruta.id] = !estado.invertidas[ruta.id];
+      estado.simIndex = -1;
+      const paradas = obtenerParadasOrdenadas(ruta);
+      const inicio = paradas[0];
+      renderResumen(ruta);
+      renderListaParadas(ruta);
+      dibujarMapaRuta(ruta, true);
+      actualizarHudMapa(ruta);
+      if (inicio) {
+        document.getElementById("estado-gps").textContent = estado.invertidas[ruta.id]
+          ? `Sentido inverso activo · Inicio en Parada 1: ${inicio.nombre}.`
+          : `Sentido original restaurado · Inicio en Parada 1: ${inicio.nombre}.`;
+      }
+    });
+
+    document.getElementById("btn-prox-escuchar").addEventListener("click", () => {
+      if (estado.paradaProximidad != null) {
+        reproducirParada(estado.paradaProximidad, { esAutoplay: false });
+      }
+    });
+    document.getElementById("btn-prox-cerrar").addEventListener("click", () => {
+      document.getElementById("banner-proximidad").classList.remove("visible");
+    });
+
+    // ================= RENDERIZADO DE INTERFAZ =================
+    function renderTabs() {
+      const cont = document.getElementById("tabs-rutas");
+      cont.innerHTML = "";
+      RUTAS.forEach(r => {
+        const activo = r.id === estado.rutaId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(activo));
+        btn.className = "ruta-tab" + (activo ? " activo" : "");
+        btn.dataset.ruta = r.id;
+        if (activo) {
+          btn.style.backgroundColor = r.color;
+          btn.style.color = r.color_texto;
+        }
+        const dotColor = activo ? r.color_texto : r.color;
+        const cntColor = activo ? r.color_texto : "";
+        btn.innerHTML = `<span class="dot" style="background:${esc(dotColor)}"></span>${esc(r.nombre)} <span class="cnt" style="${cntColor ? `color:${esc(cntColor)};opacity:0.85` : ""}">${r.paradas.length}</span>`;
+        btn.addEventListener("click", () => {
+          estado.rutaId = r.id;
+          estado.paradaActiva = null;
+          estado.paradaProximidad = null;
+          estado.simIndex = -1;
+          estado.simActivo = false;
+          if (estado.gpsWatchId === null) {
+            estado.recorridoIniciado = false;
+          }
+          document.getElementById("banner-proximidad").classList.remove("visible");
+          detenerAudio();
+          btnToggle.disabled = true;
+          document.getElementById("rep-titulo").textContent = "Selecciona una parada para escuchar el relato";
+          document.getElementById("rep-estado").textContent = "Audio listo · Sin datos personales recolectados";
+          renderTodo();
+        });
+        cont.appendChild(btn);
+      });
+    }
+
+    function renderResumen(ruta) {
+      const box = document.getElementById("ruta-resumen");
+      box.style.borderTopColor = ruta.color;
+
+      document.getElementById("ruta-meta-tags").innerHTML = `
+        <span class="meta-pill">${esc(ruta.alianza)}</span>
+        <span class="meta-pill">${esc(ruta.duracion_est)}</span>
+        <span class="meta-pill">${esc(ruta.distancia_est)}</span>
+        <span class="meta-pill">${esc(ruta.dificultad)}</span>
+      `;
+      document.getElementById("ruta-nombre").textContent = ruta.nombre;
+      document.getElementById("ruta-sub").textContent = ruta.subtitulo;
+      document.getElementById("ruta-desc").textContent = ruta.resumen;
+
+      const aviso = document.getElementById("ruta-aviso");
+      if (ruta.aviso_especial) {
+        aviso.hidden = false;
+        aviso.textContent = ruta.aviso_especial;
+      } else {
+        aviso.hidden = true;
+      }
+
+      const btnInv = document.getElementById("btn-invertir");
+      const invertida = Boolean(estado.invertidas[ruta.id]);
+      btnInv.setAttribute("aria-pressed", String(invertida));
+      btnInv.classList.toggle("btn-activo-suave", invertida);
+
+      const linkCat = document.getElementById("btn-catalogo-cerca");
+      linkCat.href = `index.html?sector=${encodeURIComponent(ruta.sector_catalogo)}`;
+
+      const linkDrive = document.getElementById("btn-drive-oficial");
+      const driveSafe = urlSegura(ruta.url_drive_oficial);
+      if (driveSafe) {
+        linkDrive.href = driveSafe;
+        linkDrive.hidden = false;
+      } else {
+        linkDrive.hidden = true;
+      }
+
+      document.getElementById("lista-como-llegar").innerHTML = ruta.como_llegar
+        .map(ln => `<li>${esc(ln)}</li>`).join("");
+    }
+
+    function renderProgreso(ruta) {
+      const total = ruta.paradas.length;
+      const hechas = ruta.paradas.filter(p => estaVisitada(ruta.id, p.orden)).length;
+      const pct = total ? Math.round((hechas / total) * 100) : 0;
+
+      document.getElementById("progreso-titulo").textContent = `Pasaporte del Litoral · ${ruta.sello_nombre}`;
+      document.getElementById("progreso-cifra").textContent = `${hechas} / ${total} paradas`;
+      const fill = document.getElementById("progreso-fill");
+      fill.style.width = `${pct}%`;
+      fill.style.backgroundColor = ruta.color;
+
+      const sello = document.getElementById("sello-logrado");
+      if (hechas === total && total > 0) {
+        sello.textContent = `Ruta completada: sello "${ruta.sello_nombre}" desbloqueado. Comparte tu recorrido mencionando a @desarrolloturistico.sanantonio.`;
+        sello.classList.add("visible");
+      } else {
+        sello.classList.remove("visible");
+      }
+    }
+
+    function seleccionarParada(idOriginal, abrirRelato = false) {
+      const ruta = obtenerRutaActual();
+      const p = obtenerParadaPorId(ruta, idOriginal);
+      if (!p) return;
+      estado.paradaActiva = p.idOriginal;
+      if (mapa) {
+        mapa.setView([p.lat, p.lng], 16, { animate: true });
+        const mk = marcadoresParadas.get(p.idOriginal);
+        if (mk) mk.openPopup();
+      }
+      renderListaParadas(ruta, abrirRelato ? p.idOriginal : null);
+    }
+
+    function renderListaParadas(ruta, expandirId = null) {
+      const paradas = obtenerParadasOrdenadas(ruta);
+      const etiquetaSentido = estado.invertidas[ruta.id] ? " · sentido inverso" : "";
+      document.getElementById("titulo-paradas").textContent = `Paradas de ${ruta.nombre} (${paradas.length}${etiquetaSentido})`;
+      const cont = document.getElementById("lista-paradas");
+
+      // Preservar relatos ya abiertos
+      const abiertos = new Set();
+      cont.querySelectorAll(".parada-relato.abierto").forEach(el => abiertos.add(Number(el.dataset.id)));
+      if (expandirId != null) abiertos.add(expandirId);
+
+      cont.innerHTML = paradas.map(p => {
+        const visit = estaVisitada(ruta.id, p.idOriginal);
+        const activa = estado.paradaActiva === p.idOriginal;
+        const distTxt = estado.posUsuario
+          ? formatearDistancia(distanciaMetros(estado.posUsuario.lat, estado.posUsuario.lng, p.lat, p.lng))
+          : "";
+        const abierto = abiertos.has(p.idOriginal);
+
+        return `
+          <article class="parada-card ${activa ? "activa" : ""}" data-id="${p.idOriginal}">
+            <div class="parada-top">
+              <div class="parada-ident">
+                <span class="parada-num" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.ordenVisible}</span>
+                <div>
+                  <div class="parada-nombre">${esc(p.nombre)}</div>
+                  ${visit ? '<span class="tag-visitada">Visitada</span>' : ""}
+                </div>
+              </div>
+              ${distTxt ? `<span class="parada-dist">${esc(distTxt)}</span>` : ""}
+            </div>
+            <p class="parada-resumen">${esc(p.resumen)}</p>
+            <div class="parada-relato ${abierto ? "abierto" : ""}" data-id="${p.idOriginal}">${esc(p.relato)}</div>
+            <div class="parada-acciones">
+              <button type="button" class="btn btn-primario btn-chico" data-action="escuchar" data-id="${p.idOriginal}">${ICONOS.play}Escuchar</button>
+              <button type="button" class="btn btn-chico" data-action="relato" data-id="${p.idOriginal}" aria-expanded="${String(abierto)}">${ICONOS.book}${abierto ? "Ocultar relato" : "Leer relato"}</button>
+              <button type="button" class="btn btn-chico" data-action="ubicar" data-id="${p.idOriginal}">${ICONOS.pin}Ver en mapa</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // Delegacion segura de eventos en la lista de paradas (cero onclick inline)
+    document.getElementById("lista-paradas").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-action]");
+      if (!btn) return;
+      const idOriginal = Number(btn.dataset.id);
+      const accion = btn.dataset.action;
+      if (accion === "escuchar") {
+        reproducirParada(idOriginal, { esAutoplay: false });
+      } else if (accion === "ubicar") {
+        seleccionarParada(idOriginal, false);
+      } else if (accion === "relato") {
+        const card = btn.closest(".parada-card");
+        const box = card ? card.querySelector(".parada-relato") : null;
+        if (box) {
+          const abrir = !box.classList.contains("abierto");
+          box.classList.toggle("abierto", abrir);
+          btn.setAttribute("aria-expanded", String(abrir));
+          btn.innerHTML = `${ICONOS.book}${abrir ? "Ocultar relato" : "Leer relato"}`;
+        }
+      }
+    });
+
+    document.getElementById("btn-reiniciar-progreso").addEventListener("click", () => {
+      const ruta = obtenerRutaActual();
+      ruta.paradas.forEach(p => { delete estado.visitadas[claveParada(ruta.id, p.orden)]; });
+      guardarVisitadas();
+      estado.simIndex = -1;
+      estado.simActivo = false;
+      estado.paradaProximidad = null;
+      if (estado.gpsWatchId === null) {
+        estado.recorridoIniciado = false;
+      }
+      document.getElementById("banner-proximidad").classList.remove("visible");
+      renderTodo();
+    });
+
+    function renderTodo() {
+      const ruta = obtenerRutaActual();
+      if (!ruta) return;
+      renderTabs();
+      renderResumen(ruta);
+      renderProgreso(ruta);
+      renderListaParadas(ruta);
+      dibujarMapaRuta(ruta, true);
+      actualizarHudMapa(ruta);
+    }
+
+    // Permitir abrir una ruta especifica por URL (?ruta=llolleo)
+    const params = new URLSearchParams(window.location.search);
+    const rutaParam = params.get("ruta");
+    if (rutaParam && RUTAS.some(r => r.id === rutaParam)) {
+      estado.rutaId = rutaParam;
+    }
+
+    inicializarMapa();
+    renderTodo();
+  </script>
+</body>
+</html>

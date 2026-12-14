@@ -115,14 +115,17 @@ def limpiar_ig_publico(ig_raw):
         return None, None
     if "instagram.com" in s.lower():
         url = s if s.startswith("http") else f"https://{s}"
-        handle = "@" + url.rstrip("/").split("/")[-1].split("?")[0]
-        return handle, url
-    if " " in s:
+        user = url.rstrip("/").split("/")[-1].split("?")[0]
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._]{2,29}$", user):
+            return None, None
+        return f"@{user}", f"https://www.instagram.com/{user}/"
+    user = s.lstrip("@").strip()
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._]{2,29}$", user) or user.endswith("."):
         return None, None
-    handle = s if s.startswith("@") else f"@{s}"
+    handle = f"@{user}"
     if len(handle) <= 4 or handle.lower() in IG_INVALIDOS:
         return None, None
-    return handle, f"https://www.instagram.com/{handle.lstrip('@')}/"
+    return handle, f"https://www.instagram.com/{user}/"
 
 def limpiar_web_publica(web_raw):
     s = valor_limpio(web_raw)
@@ -181,7 +184,6 @@ def cargar_datos_publicos():
 
         attr_text = " ".join(atributos).lower()
         flags = {
-            "sernatur": sernatur_vigente,
             "accesible": "silla de ruedas" in attr_text or "braille" in attr_text or "señas" in attr_text,
             "vegano": "vegana" in attr_text or "vegetariana" in attr_text,
             "ingles": "inglés" in attr_text or "ingles" in attr_text or "idiomas" in attr_text,
@@ -237,6 +239,7 @@ def generar_html(items):
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Catálogo de Servicios Turísticos · San Antonio 2026-2027</title>
+  <meta name="description" content="Catálogo oficial de servicios turísticos verificados de San Antonio 2026-2027: gastronomía local, alojamientos registrados y artesanía." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
@@ -257,7 +260,7 @@ def generar_html(items):
       --superficie-suave: #EEF2F7;
       --texto: #111827;
       --texto-sec: #4B5565;
-      --texto-muted: #64748B;
+      --texto-muted: #526071;
       --borde: rgba(17, 24, 39, 0.10);
       --borde-fuerte: rgba(17, 24, 39, 0.20);
     }}
@@ -270,6 +273,24 @@ def generar_html(items):
       color: var(--texto);
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+    }}
+
+    .skip-link {{
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 100;
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 2px solid var(--texto);
+    }}
+    .skip-link:focus {{
+      left: 16px;
     }}
 
     .demo-banner {{
@@ -299,6 +320,30 @@ def generar_html(items):
       max-width: 1200px;
       margin: 0 auto;
     }}
+    .hero-top-row {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }}
+    .nav-enlace {{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--blanco);
+      background: rgba(254, 254, 254, 0.14);
+      border: 1px solid rgba(254, 254, 254, 0.30);
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: background-color 150ms ease;
+    }}
+    .nav-enlace:hover {{ background: rgba(254, 254, 254, 0.24); }}
+    .nav-enlace:focus-visible {{ outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }}
     .kicker {{
       display: inline-flex;
       align-items: center;
@@ -593,16 +638,6 @@ def generar_html(items):
       border-radius: 50%;
       flex-shrink: 0;
     }}
-    .badge-sernatur {{
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--superficie-suave);
-      color: var(--azul-inst);
-      border: 1px solid rgba(76, 103, 167, 0.25);
-      white-space: nowrap;
-    }}
 
     .card h2 {{
       font-weight: 900;
@@ -757,10 +792,14 @@ def generar_html(items):
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
   {banner_modo}
   <header class="hero">
     <div class="hero-inner">
-      <div class="kicker">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</div>
+      <div class="hero-top-row">
+        <div class="kicker" style="margin-bottom:0">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</div>
+        <a class="nav-enlace" href="rutas.html">Rutas audioguiadas</a>
+      </div>
       <h1>Catálogo de Servicios Turísticos</h1>
       <p class="lema">Herencia costera y memoria del litoral. Explora gastronomía local, alojamientos y oficios verificados de la comuna de San Antonio.</p>
       <div class="hero-meta">
@@ -783,9 +822,9 @@ def generar_html(items):
     <div style="background:#ADCC54"></div>
   </div>
 
-  <main>
+  <main id="contenido-principal">
     <section class="panel-filtros" aria-label="Filtros del catálogo">
-      <div class="tabs-bloques" id="tabs-bloques"></div>
+      <div class="tabs-bloques" id="tabs-bloques" role="tablist" aria-label="Bloques temáticos"></div>
 
       <div class="controles-grid">
         <div class="buscador-wrap">
@@ -805,11 +844,10 @@ def generar_html(items):
 
       <div class="chips-rapidos">
         <span class="chips-label">Filtros rápidos</span>
-        <button type="button" class="chip" data-flag="accesible">Accesibilidad</button>
-        <button type="button" class="chip" data-flag="vegano">Opción vegana o vegetariana</button>
-        <button type="button" class="chip" data-flag="ingles">Atención en inglés</button>
-        <button type="button" class="chip" data-flag="sernatur">SERNATUR vigente</button>
-        <button type="button" class="chip" data-flag="whatsapp">Con WhatsApp</button>
+        <button type="button" class="chip" aria-pressed="false" data-flag="accesible">Accesibilidad</button>
+        <button type="button" class="chip" aria-pressed="false" data-flag="vegano">Opción vegana o vegetariana</button>
+        <button type="button" class="chip" aria-pressed="false" data-flag="ingles">Atención en inglés</button>
+        <button type="button" class="chip" aria-pressed="false" data-flag="whatsapp">Con WhatsApp</button>
       </div>
     </section>
 
@@ -869,7 +907,13 @@ def generar_html(items):
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+    const urlSegura = (u) => {{
+      const s = String(u ?? "").trim();
+      return /^(https?:\/\/|tel:)/i.test(s) ? s : null;
+    }};
 
     const norm = (str) => String(str ?? "")
       .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
@@ -886,7 +930,10 @@ def generar_html(items):
         if (b.id !== "todos" && count === 0) return;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "tab-btn" + (estado.bloque === b.id ? " active" : "");
+        btn.setAttribute("role", "tab");
+        const activo = estado.bloque === b.id;
+        btn.setAttribute("aria-selected", String(activo));
+        btn.className = "tab-btn" + (activo ? " active" : "");
         btn.dataset.bloque = b.id;
         btn.innerHTML = `<span class="dot" style="background:${{b.color}}"></span>${{esc(b.nombre)}} <span class="cnt">${{count}}</span>`;
         btn.addEventListener("click", () => {{
@@ -929,7 +976,9 @@ def generar_html(items):
 
     function actualizarTabsActivos() {{
       document.querySelectorAll(".tab-btn").forEach(btn => {{
-        btn.classList.toggle("active", btn.dataset.bloque === estado.bloque);
+        const activo = btn.dataset.bloque === estado.bloque;
+        btn.classList.toggle("active", activo);
+        btn.setAttribute("aria-selected", String(activo));
       }});
     }}
 
@@ -959,19 +1008,25 @@ def generar_html(items):
         .map(a => `<span class="tag-attr">${{esc(a)}}</span>`).join("");
 
       const botones = [];
-      if (p.whatsapp) {{
-        botones.push(`<a class="btn-acc btn-primario" href="${{esc(p.whatsapp)}}" target="_blank" rel="noopener">${{ICONOS.msg}}WhatsApp</a>`);
-      }} else if (p.telefonos && p.telefonos.length > 0) {{
-        botones.push(`<a class="btn-acc btn-primario" href="tel:${{esc(p.telefonos[0])}}">${{ICONOS.phone}}Llamar</a>`);
+      const waSafe = urlSegura(p.whatsapp);
+      const telSafe = (p.telefonos && p.telefonos.length > 0) ? urlSegura("tel:" + p.telefonos[0]) : null;
+      const mapsSafe = urlSegura(p.maps_url);
+      const igSafe = urlSegura(p.instagram_url);
+      const webSafe = urlSegura(p.web);
+
+      if (waSafe) {{
+        botones.push(`<a class="btn-acc btn-primario" href="${{esc(waSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.msg}}WhatsApp</a>`);
+      }} else if (telSafe) {{
+        botones.push(`<a class="btn-acc btn-primario" href="${{esc(telSafe)}}">${{ICONOS.phone}}Llamar</a>`);
       }}
-      if (p.maps_url) {{
-        botones.push(`<a class="btn-acc" href="${{esc(p.maps_url)}}" target="_blank" rel="noopener">${{ICONOS.pin}}Cómo llegar</a>`);
+      if (mapsSafe) {{
+        botones.push(`<a class="btn-acc" href="${{esc(mapsSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.pin}}Cómo llegar</a>`);
       }}
-      if (p.instagram_url) {{
-        botones.push(`<a class="btn-acc" href="${{esc(p.instagram_url)}}" target="_blank" rel="noopener">${{ICONOS.ig}}${{esc(p.instagram)}}</a>`);
+      if (igSafe) {{
+        botones.push(`<a class="btn-acc" href="${{esc(igSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.ig}}${{esc(p.instagram)}}</a>`);
       }}
-      if (p.web) {{
-        botones.push(`<a class="btn-acc" href="${{esc(p.web)}}" target="_blank" rel="noopener">${{ICONOS.web}}Sitio web</a>`);
+      if (webSafe) {{
+        botones.push(`<a class="btn-acc" href="${{esc(webSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.web}}Sitio web</a>`);
       }}
 
       return `
@@ -982,7 +1037,6 @@ def generar_html(items):
                 <span class="dot" style="background:${{esc(p.bloque_color)}}"></span>
                 ${{esc(p.bloque_nombre)}}
               </span>
-              ${{p.sernatur_vigente ? '<span class="badge-sernatur">SERNATUR vigente</span>' : ''}}
             </div>
             <h2>${{esc(p.nombre)}}</h2>
             <div class="subtipo">${{esc(p.subtipo || p.rubro)}}</div>
@@ -1012,9 +1066,12 @@ def generar_html(items):
         grid.innerHTML = `
           <div class="vacio" style="grid-column: 1 / -1">
             <h3>Sin resultados para esta búsqueda</h3>
-            <p>Prueba quitando alguno de los filtros o seleccionando otro sector de San Antonio.</p>
+            <p style="margin-bottom: 16px;">Prueba quitando alguno de los filtros o seleccionando otro sector de San Antonio.</p>
+            <button type="button" class="btn-limpiar" id="btn-limpiar-vacio">Limpiar filtros</button>
           </div>
         `;
+        const btnVacio = document.getElementById("btn-limpiar-vacio");
+        if (btnVacio) btnVacio.addEventListener("click", limpiarFiltros);
         return;
       }}
       grid.innerHTML = lista.map(crearTarjeta).join("");
@@ -1032,20 +1089,7 @@ def generar_html(items):
       estado.subtipo = e.target.value;
       renderizar();
     }});
-    document.querySelectorAll(".chip").forEach(ch => {{
-      ch.addEventListener("click", () => {{
-        const flag = ch.dataset.flag;
-        if (estado.flags.has(flag)) {{
-          estado.flags.delete(flag);
-          ch.classList.remove("active");
-        }} else {{
-          estado.flags.add(flag);
-          ch.classList.add("active");
-        }}
-        renderizar();
-      }});
-    }});
-    document.getElementById("btn-limpiar").addEventListener("click", () => {{
+    function limpiarFiltros() {{
       estado.bloque = "todos";
       estado.q = "";
       estado.sector = "";
@@ -1053,13 +1097,43 @@ def generar_html(items):
       estado.flags.clear();
       document.getElementById("buscador").value = "";
       document.getElementById("filtro-sector").value = "";
-      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      document.querySelectorAll(".chip").forEach(c => {{
+        c.classList.remove("active");
+        c.setAttribute("aria-pressed", "false");
+      }});
       poblarSubtipos();
       actualizarTabsActivos();
       renderizar();
+    }}
+
+    document.querySelectorAll(".chip").forEach(ch => {{
+      ch.addEventListener("click", () => {{
+        const flag = ch.dataset.flag;
+        const activar = !estado.flags.has(flag);
+        if (activar) {{
+          estado.flags.add(flag);
+          ch.classList.add("active");
+        }} else {{
+          estado.flags.delete(flag);
+          ch.classList.remove("active");
+        }}
+        ch.setAttribute("aria-pressed", String(activar));
+        renderizar();
+      }});
     }});
+    document.getElementById("btn-limpiar").addEventListener("click", limpiarFiltros);
 
     poblarControles();
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const secParam = paramsUrl.get("sector");
+    if (secParam) {{
+      const selSec = document.getElementById("filtro-sector");
+      const matchOpt = [...selSec.options].find(o => norm(o.value) === norm(secParam));
+      if (matchOpt) {{
+        estado.sector = matchOpt.value;
+        selSec.value = matchOpt.value;
+      }}
+    }}
     renderizar();
   </script>
 </body>
@@ -1071,6 +1145,10 @@ def verificar_html_publico(html_txt: str, items: list):
     assert not re.findall(r"\b\d{1,2}\.\d{3}\.\d{3}-[0-9Kk]\b", html_txt), "Error crítico: posible RUT expuesto en HTML."
     assert "transition: all" not in html_txt.lower(), "Error unslop: transition: all no permitido."
     assert "linear-gradient" not in html_txt.lower(), "Error unslop: degradado no permitido."
+    assert "badge-sernatur" not in html_txt.lower(), "Error: etiqueta visual SERNATUR no debe mostrarse en fichas."
+    assert 'name="description"' in html_txt, "Error QA/DIU: falta meta description."
+    assert "aria-pressed" in html_txt and "aria-selected" in html_txt, "Error QA/DIU: faltan estados ARIA en filtros/tabs."
+    assert 'rel="noopener"' not in html_txt, "Error seguridad: enlaces externos deben usar rel=noopener noreferrer."
     # Confirmar cero emojis en la interfaz
     emojis = re.findall(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", html_txt)
     assert len(emojis) == 0, f"Error unslop: emojis encontrados en UI: {set(emojis)}"

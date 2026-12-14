@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor Catastro Turismo · San Antonio (Prototipo DIU)</title>
+  <meta name="description" content="Prototipo interactivo de gestión para Catastro de Prestadores Turísticos y Emprendedores de la Municipalidad de San Antonio." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Paleta Oficial Turismo San Antonio 2026-2027 (sin verde descartado) */
+      --azul-inst: #4C67A7;
+      --azul-hover: #3D558F;
+      --amarillo-inst: #FEEE00;
+      --blanco: #FEFEFE;
+      --naranja: #F49935;
+      --cian: #16B7CB;
+      --rosa: #EC6B83;
+      --oliva: #ADCC54;
+      /* Neutros calmos */
+      --fondo: #F5F7FA;
+      --superficie-suave: #EEF2F7;
+      --texto: #111827;
+      --texto-sec: #4B5565;
+      --texto-muted: #526071;
+      --borde: rgba(17, 24, 39, 0.12);
+      --borde-fuerte: rgba(17, 24, 39, 0.24);
+      --peligro: #B91C1C;
+      --peligro-fondo: #FEF2F2;
+      --exito: #15803D;
+      --exito-fondo: #F0FDF4;
+      --alerta-texto: #92400E;
+      --alerta-fondo: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: var(--fondo);
+      color: var(--texto);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Cinta clara de prototipo demostrativo */
+    .cinta-demo {
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      padding: 8px 24px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    /* Cabecera global con escotilla de escape al inicio */
+    header.topbar {
+      background: var(--azul-inst);
+      color: var(--blanco);
+      padding: 20px 24px;
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 100;
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 2px solid var(--texto);
+    }
+    .skip-link:focus { left: 16px; }
+
+    button.marca {
+      background: transparent;
+      border: none;
+      padding: 4px 6px;
+      margin: -4px -6px;
+      border-radius: 8px;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+    button.marca:focus-visible {
+      outline: 2px solid var(--amarillo-inst);
+      outline-offset: 2px;
+    }
+    .marca-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--amarillo-inst);
+    }
+    .marca h1 {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .franja-colores {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 5px;
+    }
+
+    /* Botones con jerarquia clara (DIU: frecuencia y contraste) */
+    .btn {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid var(--borde-fuerte);
+      background: var(--blanco);
+      color: var(--texto);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .btn:hover { background: var(--superficie-suave); }
+    .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--azul-inst);
+      outline-offset: 2px;
+    }
+    .btn-primario {
+      background: var(--azul-inst);
+      border-color: var(--azul-inst);
+      color: var(--blanco);
+    }
+    .btn-primario:hover {
+      background: var(--azul-hover);
+      border-color: var(--azul-hover);
+    }
+    .btn-amarillo {
+      background: var(--amarillo-inst);
+      border-color: var(--amarillo-inst);
+      color: var(--texto);
+    }
+    .btn-amarillo:hover { background: #EBD800; }
+    .btn-chico {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 24px auto 48px;
+      padding: 0 24px;
+    }
+    @media (max-width: 640px) {
+      main { padding: 0 16px; }
+    }
+
+    /* Indicadores resumidos (numeros claros, tabular-nums, sin graficos decorativos) */
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 820px) {
+      .resumen-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-card {
+      background: var(--blanco);
+      border: 1px solid var(--borde);
+      border-top: 4px solid var(--azul-inst);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--texto-sec);
+      margin-bottom: 4px;
+    }
+    .stat-valor {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--texto);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .stat-meta {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--texto-muted);
+      margin-top: 4px;
+    }
+
+    /* Patron DIU: Pila de naipes en 1 sola linea (3 pestanas claras) */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--borde);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+    .tab-item {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--blanco);
+      color: var(--texto-sec);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .tab-item:hover { color: var(--texto); background: var(--superficie-suave); }
+    .tab-item.activo {
+      background: var(--azul-inst);
+      border-color: var(--azul-inst);
+      color: var(--blanco);
+    }
+    .tab-count {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--superficie-suave);
+      color: var(--texto);
+      font-variant-numeric: tabular-nums;
+    }
+    .tab-item.activo .tab-count {
+      background: rgba(254, 254, 254, 0.22);
+      color: var(--blanco);
+    }
+
+    /* Panel de vista activa */
+    .panel {
+      background: var(--blanco);
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-header h2 {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--texto);
+    }
+    .panel-desc {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--texto-sec);
+      margin-top: 2px;
+    }
+
+    /* Barra de busqueda unica (DIU: evitar multiples inputs de texto arriba) */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      flex: 1 1 280px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-ico {
+      position: absolute;
+      left: 12px;
+      color: var(--texto-muted);
+      pointer-events: none;
+      display: inline-flex;
+    }
+    input[type="search"], input[type="text"], select, textarea {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--texto);
+      background: var(--blanco);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 8px;
+      height: 40px;
+      padding: 0 12px;
+    }
+    .search-box input { width: 100%; padding-left: 36px; }
+    select { min-width: 180px; }
+
+    /* Tabla corta y reconocible (DIU: max 5 columnas, texto izq, acciones der, sin scroll forzado) */
+    .tabla-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead th {
+      background: var(--superficie-suave);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--borde);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: middle;
+      font-size: 14px;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFBFD; }
+    .td-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .td-acciones { text-align: right; white-space: nowrap; }
+    .sub-dato {
+      display: block;
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--texto-sec);
+      margin-top: 2px;
+    }
+
+    /* Etiquetas de estado con codigo redundante (texto + color, DIU) */
+    .estado {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .estado-ok { background: var(--exito-fondo); color: var(--exito); border: 1px solid rgba(21, 128, 61, 0.25); }
+    .estado-alerta { background: var(--alerta-fondo); color: var(--alerta-texto); border: 1px solid rgba(146, 64, 14, 0.25); }
+    .estado-bloqueado { background: var(--peligro-fondo); color: var(--peligro); border: 1px solid rgba(185, 28, 28, 0.25); }
+    .estado-neutro { background: var(--superficie-suave); color: var(--texto-sec); border: 1px solid var(--borde); }
+
+    /* Aviso contextual inline */
+    .aviso-box {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      border: 1px solid var(--borde);
+      background: var(--superficie-suave);
+      color: var(--texto);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .aviso-legal {
+      background: var(--alerta-fondo);
+      border-color: rgba(146, 64, 14, 0.30);
+      color: var(--alerta-texto);
+    }
+
+    /* Dialogo nativo accesible (<dialog>) */
+    dialog {
+      margin: auto;
+      width: min(640px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 12px;
+      padding: 0;
+      background: var(--blanco);
+      color: var(--texto);
+      box-shadow: 0 20px 40px rgba(17, 24, 39, 0.18);
+    }
+    dialog::backdrop { background: rgba(17, 24, 39, 0.45); }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--borde);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h3 { font-size: 18px; font-weight: 900; }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      max-height: calc(100vh - 200px);
+    }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--borde);
+      background: var(--fondo);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Formulario DIU: etiquetas claras, formato en etiqueta, anchos proporcionados */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .campo { display: flex; flex-direction: column; gap: 6px; }
+    .campo-full { grid-column: 1 / -1; }
+    .campo label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--texto);
+    }
+    .req { color: var(--peligro); font-weight: 900; }
+    .ayuda {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--texto-sec);
+    }
+    .error-msg {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--peligro);
+      display: none;
+    }
+    .campo.invalido input, .campo.invalido select {
+      border-color: var(--peligro);
+      background: var(--peligro-fondo);
+    }
+    .campo.invalido .error-msg { display: block; }
+    .campo-corto input { max-width: 220px; }
+
+    /* Toast con boton Deshacer (DIU: Control y libertad del usuario) */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--texto);
+      color: var(--blanco);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.25);
+      z-index: 50;
+    }
+    .toast.visible { display: flex; }
+    .toast button {
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    svg.ic {
+      width: 16px; height: 16px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
+  <div class="cinta-demo">
+    <span>Prototipo interactivo de usabilidad (estilo DIU) · Datos ficticios de demostración</span>
+    <span>Oficina de Turismo y Desarrollo Económico · Temporada 2026-2027</span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="marca" id="btn-inicio" title="Volver a la pestaña principal">
+        <span class="marca-sub">Ilustre Municipalidad de San Antonio · Herencia costera y memoria del litoral</span>
+        <h1>Gestor Simplificado de Catastro y Emprendedores</h1>
+      </button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-amarillo" id="btn-simular-pub">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          Simular actualización de Catálogo
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="franja-colores" aria-hidden="true">
+    <div style="background:#F49935"></div>
+    <div style="background:#16B7CB"></div>
+    <div style="background:#EC6B83"></div>
+    <div style="background:#ADCC54"></div>
+  </div>
+
+  <main id="contenido-principal">
+    <section class="resumen-grid" aria-label="Resumen de registros">
+      <div class="stat-card" style="border-top-color:#4C67A7">
+        <div class="stat-label">Listos para catálogo público</div>
+        <div class="stat-valor" id="kpi-publicables">0</div>
+        <div class="stat-meta">Autorizados y cumplen normativa</div>
+      </div>
+      <div class="stat-card" style="border-top-color:#EC6B83">
+        <div class="stat-label">Alojamientos sin SERNATUR</div>
+        <div class="stat-valor" id="kpi-sin-sernatur">0</div>
+        <div class="stat-meta">Bloqueados por ley para llamar</div>
+      </div>
+      <div class="stat-card" style="border-top-color:#F49935">
+        <div class="stat-label">Total Catastro PST</div>
+        <div class="stat-valor" id="kpi-pst">0</div>
+        <div class="stat-meta">Registros en demostración</div>
+      </div>
+      <div class="stat-card" style="border-top-color:#ADCC54">
+        <div class="stat-label">Emprendedores locales</div>
+        <div class="stat-valor" id="kpi-emp">0</div>
+        <div class="stat-meta">Padrón Desarrollo Económico</div>
+      </div>
+    </section>
+
+    <nav class="tabs-bar" role="tablist" aria-label="Secciones de gestión">
+      <button type="button" class="tab-item activo" role="tab" id="tab-pst" aria-selected="true" aria-controls="vista-pst" data-tab="pst">
+        Catastro PST <span class="tab-count" id="cnt-tab-pst">0</span>
+      </button>
+      <button type="button" class="tab-item" role="tab" id="tab-sernatur" aria-selected="false" aria-controls="vista-sernatur" data-tab="sernatur">
+        Llamar sin SERNATUR <span class="tab-count" id="cnt-tab-sernatur">0</span>
+      </button>
+      <button type="button" class="tab-item" role="tab" id="tab-emprendedores" aria-selected="false" aria-controls="vista-emprendedores" data-tab="emprendedores">
+        Emprendedores <span class="tab-count" id="cnt-tab-emp">0</span>
+      </button>
+    </nav>
+
+    <!-- VISTA 1: CATASTRO PST -->
+    <section class="panel" id="vista-pst" role="tabpanel" aria-labelledby="tab-pst">
+      <div class="panel-header">
+        <div>
+          <h2>Catastro de Prestadores Turísticos (PST)</h2>
+          <p class="panel-desc">Busca, edita o agrega servicios sin abrir planillas con 30 columnas. Los alojamientos sin SERNATUR se bloquean automáticamente.</p>
+        </div>
+        <button type="button" class="btn btn-primario" id="btn-nuevo-pst">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          Nuevo prestador
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-ico" aria-hidden="true">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input type="search" id="buscar-pst" placeholder="Buscar por nombre, sector o rubro" aria-label="Buscar en catastro PST" />
+        </div>
+        <select id="filtro-rubro" aria-label="Filtrar por rubro">
+          <option value="">Todos los rubros</option>
+          <option value="Gastronomía">Gastronomía</option>
+          <option value="Alojamientos">Alojamientos</option>
+          <option value="Artesanía">Artesanía</option>
+          <option value="Servicios Culturales">Servicios Culturales</option>
+        </select>
+      </div>
+
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Prestador y sector</th>
+              <th>Rubro</th>
+              <th>Teléfono público</th>
+              <th>Estado en catálogo</th>
+              <th class="td-acciones">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-pst"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VISTA 2: LLAMAR SIN SERNATUR -->
+    <section class="panel" id="vista-sernatur" role="tabpanel" aria-labelledby="tab-sernatur" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Alojamientos bloqueados sin SERNATUR vigente</h2>
+          <p class="panel-desc">Lista priorizada para contacto telefónico. Al marcar un alojamiento como regularizado, se habilita automáticamente para el catálogo.</p>
+        </div>
+      </div>
+
+      <div class="aviso-box aviso-legal">
+        <svg class="ic" style="margin-top:2px" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+        <span><strong>Regla legal activa:</strong> ningún alojamiento sin registro SERNATUR vigente aparece en el Catálogo Web, PDF ni Instagram. En gastronomía y artesanía este requisito no bloquea la publicación.</span>
+      </div>
+
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Alojamiento y prioridad</th>
+              <th>SERNATUR actual</th>
+              <th>Contacto para llamar</th>
+              <th>Seguimiento</th>
+              <th class="td-acciones">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-sernatur"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VISTA 3: EMPRENDEDORES -->
+    <section class="panel" id="vista-emprendedores" role="tabpanel" aria-labelledby="tab-emprendedores" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Padrón de Emprendedores (Desarrollo Económico)</h2>
+          <p class="panel-desc">Registro único por RUT validado con Módulo 11 y celular en formato chileno +569.</p>
+        </div>
+        <button type="button" class="btn btn-primario" id="btn-nuevo-emp">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          Nuevo emprendedor
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-ico" aria-hidden="true">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input type="search" id="buscar-emp" placeholder="Buscar por nombre, RUT o emprendimiento" aria-label="Buscar emprendedor" />
+        </div>
+      </div>
+
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Persona y RUT</th>
+              <th>Emprendimiento</th>
+              <th>Sector</th>
+              <th>Celular</th>
+              <th class="td-num">Actividades</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-emp"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CREAR / EDITAR PRESTADOR PST -->
+  <dialog id="modal-pst" aria-labelledby="titulo-modal-pst">
+    <form id="form-pst" novalidate>
+      <div class="modal-head">
+        <h3 id="titulo-modal-pst">Nuevo prestador turístico</h3>
+        <button type="button" class="btn btn-chico" id="cerrar-modal-pst">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pst-id" />
+        <div id="aviso-sernatur-modal" class="aviso-box aviso-legal" style="display:none;">
+          <span><strong>Bloqueo automático activo:</strong> este alojamiento quedará en la pestaña "Llamar sin SERNATUR" hasta registrar SERNATUR vigente.</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="campo campo-full" id="wrap-pst-nombre">
+            <label for="pst-nombre">Nombre del establecimiento: <span class="req">*</span></label>
+            <input type="text" id="pst-nombre" required aria-describedby="err-pst-nombre" aria-invalid="false" placeholder="Ejemplo: Café Paseo del Mar" />
+            <span class="error-msg" id="err-pst-nombre" role="alert">Ingresa el nombre de fantasía del establecimiento.</span>
+          </div>
+
+          <div class="campo">
+            <label for="pst-rubro">Rubro principal: <span class="req">*</span></label>
+            <select id="pst-rubro">
+              <option value="Gastronomía">Gastronomía</option>
+              <option value="Alojamientos">Alojamientos</option>
+              <option value="Artesanía">Artesanía</option>
+              <option value="Servicios Culturales">Servicios Culturales</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="pst-sector">Sector de San Antonio: <span class="req">*</span></label>
+            <select id="pst-sector">
+              <option value="San Antonio">San Antonio</option>
+              <option value="Barrancas">Barrancas</option>
+              <option value="Llolleo">Llolleo</option>
+              <option value="Lo Gallardo">Lo Gallardo</option>
+              <option value="Leyda">Leyda</option>
+              <option value="Cuncumén">Cuncumén</option>
+              <option value="Pelancura">Pelancura</option>
+            </select>
+          </div>
+
+          <div class="campo campo-corto" id="wrap-pst-tel">
+            <label for="pst-tel">Teléfono público (+569 o 8 dígitos):</label>
+            <input type="text" id="pst-tel" aria-describedby="ayuda-pst-tel err-pst-tel" aria-invalid="false" placeholder="Ejemplo: +56987654321" />
+            <span class="ayuda" id="ayuda-pst-tel">Si ingresas 8 dígitos, el sistema agrega +569 automáticamente.</span>
+            <span class="error-msg" id="err-pst-tel" role="alert">Revisa el número: usa 8 dígitos, 9 dígitos o +569XXXXXXXX.</span>
+          </div>
+
+          <div class="campo">
+            <label for="pst-horario">Horario de atención:</label>
+            <input type="text" id="pst-horario" placeholder="Ejemplo: Lunes a Domingo 10:00 a 20:00" />
+          </div>
+
+          <div class="campo">
+            <label for="pst-difusion">Autoriza difusión municipal: <span class="req">*</span></label>
+            <select id="pst-difusion">
+              <option value="SI">SI (autoriza publicar)</option>
+              <option value="SIN RESPUESTA">SIN RESPUESTA (pendiente)</option>
+              <option value="NO">NO (mantener solo interno)</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="pst-sernatur">Registro SERNATUR (obligatorio en Alojamientos):</label>
+            <select id="pst-sernatur">
+              <option value="NO APLICA">No requerido para este rubro</option>
+              <option value="SI">SI (vigente)</option>
+              <option value="NO ACTUALIZADO">NO ACTUALIZADO</option>
+              <option value="NO">NO registrado</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btn-reset-pst">Restablecer</button>
+        <button type="button" class="btn" id="btn-cancel-pst">Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar y cerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: NUEVO EMPRENDEDOR -->
+  <dialog id="modal-emp" aria-labelledby="titulo-modal-emp">
+    <form id="form-emp" novalidate>
+      <div class="modal-head">
+        <h3 id="titulo-modal-emp">Registrar emprendedor local</h3>
+        <button type="button" class="btn btn-chico" id="cerrar-modal-emp">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="campo campo-full" id="wrap-emp-nombre">
+            <label for="emp-nombre">Nombre completo: <span class="req">*</span></label>
+            <input type="text" id="emp-nombre" required aria-describedby="err-emp-nombre" aria-invalid="false" placeholder="Ejemplo: María Soledad Paredes" />
+            <span class="error-msg" id="err-emp-nombre" role="alert">Ingresa el nombre y apellido de la persona.</span>
+          </div>
+
+          <div class="campo campo-corto" id="wrap-emp-rut">
+            <label for="emp-rut">RUT (formato 12.345.678-9): <span class="req">*</span></label>
+            <input type="text" id="emp-rut" required aria-describedby="ayuda-emp-rut err-emp-rut" aria-invalid="false" placeholder="11.111.111-1" />
+            <span class="ayuda" id="ayuda-emp-rut">Se valida automáticamente con dígito verificador Módulo 11.</span>
+            <span class="error-msg" id="err-emp-rut" role="alert">Revisa el RUT y el dígito verificador después del guion.</span>
+          </div>
+
+          <div class="campo campo-corto" id="wrap-emp-tel">
+            <label for="emp-tel">Celular (+569 o 8 dígitos): <span class="req">*</span></label>
+            <input type="text" id="emp-tel" required aria-describedby="err-emp-tel" aria-invalid="false" placeholder="87654321" />
+            <span class="error-msg" id="err-emp-tel" role="alert">Ingresa un celular chileno válido (8 dígitos o +569XXXXXXXX).</span>
+          </div>
+
+          <div class="campo">
+            <label for="emp-negocio">Nombre del emprendimiento:</label>
+            <input type="text" id="emp-negocio" placeholder="Ejemplo: Tejidos Litoral" />
+          </div>
+
+          <div class="campo">
+            <label for="emp-sector">Sector:</label>
+            <select id="emp-sector">
+              <option value="San Antonio">San Antonio</option>
+              <option value="Barrancas">Barrancas</option>
+              <option value="Llolleo">Llolleo</option>
+              <option value="Lo Gallardo">Lo Gallardo</option>
+              <option value="Cuncumén">Cuncumén</option>
+              <option value="Leyda">Leyda</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btn-reset-emp">Restablecer</button>
+        <button type="button" class="btn" id="btn-cancel-emp">Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar y cerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: SIMULACIÓN DE PUBLICACIÓN -->
+  <dialog id="modal-pub" aria-labelledby="titulo-modal-pub">
+    <div class="modal-head">
+      <h3 id="titulo-modal-pub">Resumen de actualización del Catálogo</h3>
+      <button type="button" class="btn btn-chico" id="cerrar-modal-pub">Cerrar</button>
+    </div>
+    <div class="modal-body" id="cuerpo-modal-pub"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primario" id="ok-modal-pub">Aceptar</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button type="button" id="toast-undo" hidden>Deshacer</button>
+  </div>
+
+  <script>
+    // Datos estrictamente ficticios para demostracion de interfaz (cero datos privados reales)
+    const estado = {
+      tab: "pst",
+      pst: [
+        { id: "DEMO-01", nombre: "Picada La Caleta del Puerto", rubro: "Gastronomía", sector: "San Antonio", tel: "+56982345678", horario: "Martes a Domingo 12:00 a 19:00", difusion: "SI", sernatur: "NO APLICA", gestion: "" },
+        { id: "DEMO-02", nombre: "Café Mirador Panul", rubro: "Gastronomía", sector: "Barrancas", tel: "+56974561234", horario: "Lunes a Sábado 08:30 a 19:30", difusion: "SI", sernatur: "NO APLICA", gestion: "" },
+        { id: "DEMO-03", nombre: "Hostal Brisa Costera", rubro: "Alojamientos", sector: "San Antonio", tel: "+56991234567", horario: "Lunes a Domingo 24 hrs", difusion: "SI", sernatur: "SI", gestion: "REGULARIZADO" },
+        { id: "DEMO-04", nombre: "Cabañas Vista al Estuario", rubro: "Alojamientos", sector: "Llolleo", tel: "+56963457890", horario: "Lunes a Domingo 09:00 a 21:00", difusion: "SI", sernatur: "NO ACTUALIZADO", gestion: "PENDIENTE" },
+        { id: "DEMO-05", nombre: "Residencial Faro Norte", rubro: "Alojamientos", sector: "Barrancas", tel: "+56952348901", horario: "Lunes a Domingo 08:00 a 22:00", difusion: "SIN RESPUESTA", sernatur: "NO", gestion: "CONTACTADO" },
+        { id: "DEMO-06", nombre: "Taller Madera Bellamar", rubro: "Artesanía", sector: "San Antonio", tel: "+56945671234", horario: "Martes a Domingo 11:00 a 18:30", difusion: "SI", sernatur: "NO APLICA", gestion: "" }
+      ],
+      emprendedores: [
+        { nombre: "Carmen Gloria Riquelme", rut: "11.111.111-1", negocio: "Conservas del Litoral", sector: "Llolleo", tel: "+56981112233", actividades: 3 },
+        { nombre: "Patricio Andrés Morales", rut: "22.222.222-2", negocio: "Orfebrería Roca y Mar", sector: "Barrancas", tel: "+56972223344", actividades: 2 },
+        { nombre: "Valeria Paz Contreras", rut: "33.333.333-3", negocio: "Repostería Leyda", sector: "Leyda", tel: "+56993334455", actividades: 4 }
+      ],
+      undoFn: null,
+      snapshotModal: null
+    };
+
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+    function validarRutCL(raw) {
+      const limpio = String(raw || "").replace(/[^0-9kK]/g, "").toUpperCase().replace(/^0+/, "");
+      if (!/^\d{7,8}[0-9K]$/.test(limpio)) return null;
+      const cuerpo = limpio.slice(0, -1), dv = limpio.slice(-1);
+      let suma = 0, factor = 2;
+      for (let i = cuerpo.length - 1; i >= 0; i--) {
+        suma += parseInt(cuerpo[i], 10) * factor;
+        factor = factor === 7 ? 2 : factor + 1;
+      }
+      const resto = 11 - (suma % 11);
+      const esperado = resto === 11 ? "0" : (resto === 10 ? "K" : String(resto));
+      if (dv !== esperado) return null;
+      return `${Number(cuerpo).toLocaleString("es-CL")}-${dv}`;
+    }
+
+    function normalizarTelCL(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return { ok: true, valor: "" };
+      if (/^(?:\+?56\s*)?9[\s-]+\d{7}$/.test(s)) return { ok: false };
+      const dig = s.replace(/\D/g, "");
+      if (dig.length === 11 && /^569[2-9]\d{7}$/.test(dig)) return { ok: true, valor: `+${dig}` };
+      if (dig.length === 9 && /^9[2-9]\d{7}$/.test(dig)) return { ok: true, valor: `+56${dig}` };
+      if (dig.length === 8 && /^[2-9]\d{7}$/.test(dig)) return { ok: true, valor: `+569${dig}`, completado: true };
+      return { ok: false };
+    }
+
+    function calcularEstado(p) {
+      if (p.rubro === "Alojamientos" && p.sernatur !== "SI") {
+        return { codigo: "BLOQUEADO", texto: "Bloqueado sin SERNATUR", clase: "estado-bloqueado" };
+      }
+      if (p.difusion === "NO") return { codigo: "NO_AUT", texto: "No autoriza difusión", clase: "estado-neutro" };
+      if (p.difusion === "SI") return { codigo: "LISTO", texto: "Listo para catálogo", clase: "estado-ok" };
+      return { codigo: "PEND", texto: "Falta confirmar difusión", clase: "estado-alerta" };
+    }
+
+    function mostrarToast(msg, undoFn = null) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      const btnUndo = document.getElementById("toast-undo");
+      estado.undoFn = undoFn;
+      btnUndo.hidden = !undoFn;
+      toast.classList.add("visible");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove("visible"), 5000);
+    }
+
+    document.getElementById("toast-undo").addEventListener("click", () => {
+      if (estado.undoFn) {
+        estado.undoFn();
+        estado.undoFn = null;
+        document.getElementById("toast").classList.remove("visible");
+        // Cerrar dialogos al hacer clic fuera del cuadro (backdrop)
+    [modalPst, modalEmp, modalPub].forEach(dlg => {
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.close();
+      });
+    });
+
+    renderTodo();
+      }
+    });
+
+    function renderTodo() {
+      const publicables = estado.pst.filter(p => calcularEstado(p).codigo === "LISTO");
+      const sinSernatur = estado.pst.filter(p => p.rubro === "Alojamientos" && p.sernatur !== "SI");
+
+      document.getElementById("kpi-publicables").textContent = publicables.length;
+      document.getElementById("kpi-sin-sernatur").textContent = sinSernatur.length;
+      document.getElementById("kpi-pst").textContent = estado.pst.length;
+      document.getElementById("kpi-emp").textContent = estado.emprendedores.length;
+
+      document.getElementById("cnt-tab-pst").textContent = estado.pst.length;
+      document.getElementById("cnt-tab-sernatur").textContent = sinSernatur.length;
+      document.getElementById("cnt-tab-emp").textContent = estado.emprendedores.length;
+
+      renderTablaPST();
+      renderTablaSernatur(sinSernatur);
+      renderTablaEmp();
+    }
+
+    function renderTablaPST() {
+      const q = document.getElementById("buscar-pst").value.trim().toLowerCase();
+      const rub = document.getElementById("filtro-rubro").value;
+      const filtrados = estado.pst.filter(p => {
+        if (rub && p.rubro !== rub) return false;
+        if (q && !`${p.nombre} ${p.sector} ${p.rubro}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const tbody = document.getElementById("tbody-pst");
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--texto-sec);padding:24px;">No hay prestadores que coincidan con la búsqueda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtrados.map(p => {
+        const est = calcularEstado(p);
+        return `
+          <tr>
+            <td><strong>${esc(p.nombre)}</strong><span class="sub-dato">${esc(p.sector)} · ${esc(p.horario || "Sin horario registrado")}</span></td>
+            <td>${esc(p.rubro)}</td>
+            <td style="font-variant-numeric:tabular-nums;">${esc(p.tel || "Sin teléfono")}</td>
+            <td><span class="estado ${est.clase}">${est.texto}</span></td>
+            <td class="td-acciones">
+              <button type="button" class="btn btn-chico" data-action="editar-pst" data-id="${esc(p.id)}">Editar</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTablaSernatur(lista) {
+      const tbody = document.getElementById("tbody-sernatur");
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--exito);padding:24px;font-weight:600;">Todos los alojamientos del catastro tienen SERNATUR vigente.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(p => {
+        const prio = p.difusion === "SI" ? "Prioridad alta (ya autorizó difusión)" : "Prioridad media (falta difusión)";
+        return `
+          <tr>
+            <td><strong>${esc(p.nombre)}</strong><span class="sub-dato">${esc(p.sector)} · ${prio}</span></td>
+            <td><span class="estado estado-bloqueado">${esc(p.sernatur)}</span></td>
+            <td style="font-variant-numeric:tabular-nums;">
+              ${esc(p.tel || "Sin teléfono")}
+              ${p.tel ? `<button type="button" class="btn btn-chico" style="margin-left:6px" data-action="copiar-tel" data-tel="${esc(p.tel)}">Copiar</button>` : ""}
+            </td>
+            <td>
+              <select aria-label="Seguimiento de ${esc(p.nombre)}" data-action="cambiar-gestion" data-id="${esc(p.id)}" style="min-width:155px;height:32px;font-size:13px;">
+                ${["PENDIENTE", "CONTACTADO", "EN_TRAMITE_SERNATUR", "NO_RESPONDE"].map(op =>
+                  `<option value="${op}" ${p.gestion === op ? "selected" : ""}>${op.replace(/_/g, " ")}</option>`
+                ).join("")}
+              </select>
+            </td>
+            <td class="td-acciones">
+              <button type="button" class="btn btn-primario btn-chico" data-action="regularizar-sernatur" data-id="${esc(p.id)}">Marcar SERNATUR SI</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTablaEmp() {
+      const q = document.getElementById("buscar-emp").value.trim().toLowerCase();
+      const filtrados = estado.emprendedores.filter(e =>
+        !q || `${e.nombre} ${e.rut} ${e.negocio} ${e.sector}`.toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById("tbody-emp");
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--texto-sec);padding:24px;">No hay emprendedores que coincidan con la búsqueda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtrados.map(e => `
+        <tr>
+          <td><strong>${esc(e.nombre)}</strong><span class="sub-dato" style="font-variant-numeric:tabular-nums;">RUT: ${esc(e.rut)}</span></td>
+          <td>${esc(e.negocio || "Sin emprendimiento")}</td>
+          <td>${esc(e.sector)}</td>
+          <td style="font-variant-numeric:tabular-nums;">${esc(e.tel)}</td>
+          <td class="td-num"><strong>${e.actividades}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    // Acciones encapsuladas (sin manejadores inline ni globales en window)
+    function copiarTel(tel) {
+      if (navigator.clipboard) navigator.clipboard.writeText(tel).catch(() => {});
+      mostrarToast(`Teléfono copiado: ${tel}`);
+    }
+
+    function cambiarGestion(id, nuevo) {
+      const item = estado.pst.find(x => x.id === id);
+      if (!item) return;
+      const anterior = item.gestion;
+      item.gestion = nuevo;
+      mostrarToast(`Seguimiento de ${item.nombre} actualizado.`, () => { item.gestion = anterior; });
+    }
+
+    function regularizarSernatur(id) {
+      const item = estado.pst.find(x => x.id === id);
+      if (!item) return;
+      const prevSer = item.sernatur, prevGes = item.gestion;
+      item.sernatur = "SI";
+      item.gestion = "REGULARIZADO";
+      // Cerrar dialogos al hacer clic fuera del cuadro (backdrop)
+    [modalPst, modalEmp, modalPub].forEach(dlg => {
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.close();
+      });
+    });
+
+    renderTodo();
+      mostrarToast(`${item.nombre} regularizado con SERNATUR vigente.`, () => {
+        item.sernatur = prevSer;
+        item.gestion = prevGes;
+      });
+    }
+
+    // Delegacion segura de eventos en tablas
+    document.getElementById("tbody-pst").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-action='editar-pst']");
+      if (btn) abrirEditarPST(btn.dataset.id);
+    });
+    document.getElementById("tbody-sernatur").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-action]");
+      if (!btn) return;
+      if (btn.dataset.action === "copiar-tel") copiarTel(btn.dataset.tel);
+      if (btn.dataset.action === "regularizar-sernatur") regularizarSernatur(btn.dataset.id);
+    });
+    document.getElementById("tbody-sernatur").addEventListener("change", (ev) => {
+      const sel = ev.target.closest("select[data-action='cambiar-gestion']");
+      if (sel) cambiarGestion(sel.dataset.id, sel.value);
+    });
+
+    // Navegacion de pestanas con aria-selected sincronizado
+    function activarTab(tabId) {
+      estado.tab = tabId;
+      document.querySelectorAll(".tab-item").forEach(b => {
+        const activo = b.dataset.tab === tabId;
+        b.classList.toggle("activo", activo);
+        b.setAttribute("aria-selected", String(activo));
+      });
+      document.getElementById("vista-pst").hidden = tabId !== "pst";
+      document.getElementById("vista-sernatur").hidden = tabId !== "sernatur";
+      document.getElementById("vista-emprendedores").hidden = tabId !== "emprendedores";
+    }
+    document.querySelectorAll(".tab-item").forEach(b => b.addEventListener("click", () => activarTab(b.dataset.tab)));
+    document.getElementById("btn-inicio").addEventListener("click", () => activarTab("pst"));
+
+    document.getElementById("buscar-pst").addEventListener("input", renderTablaPST);
+    document.getElementById("filtro-rubro").addEventListener("change", renderTablaPST);
+    document.getElementById("buscar-emp").addEventListener("input", renderTablaEmp);
+
+    // Modal PST
+    const modalPst = document.getElementById("modal-pst");
+    function actualizarAvisoSernaturModal() {
+      const esAloj = document.getElementById("pst-rubro").value === "Alojamientos";
+      const ser = document.getElementById("pst-sernatur").value;
+      document.getElementById("aviso-sernatur-modal").style.display = (esAloj && ser !== "SI") ? "flex" : "none";
+    }
+    document.getElementById("pst-rubro").addEventListener("change", actualizarAvisoSernaturModal);
+    document.getElementById("pst-sernatur").addEventListener("change", actualizarAvisoSernaturModal);
+
+    function cargarFormPST(data) {
+      document.getElementById("pst-id").value = data.id || "";
+      document.getElementById("pst-nombre").value = data.nombre || "";
+      document.getElementById("pst-rubro").value = data.rubro || "Gastronomía";
+      document.getElementById("pst-sector").value = data.sector || "San Antonio";
+      document.getElementById("pst-tel").value = data.tel || "";
+      document.getElementById("pst-horario").value = data.horario || "";
+      document.getElementById("pst-difusion").value = data.difusion || "SI";
+      document.getElementById("pst-sernatur").value = data.sernatur || "NO APLICA";
+      document.querySelectorAll("#form-pst .invalido").forEach(el => el.classList.remove("invalido"));
+      ["pst-nombre", "pst-tel"].forEach(cid => document.getElementById(cid).setAttribute("aria-invalid", "false"));
+      actualizarAvisoSernaturModal();
+    }
+
+    document.getElementById("btn-nuevo-pst").addEventListener("click", () => {
+      document.getElementById("titulo-modal-pst").textContent = "Nuevo prestador turístico";
+      estado.snapshotModal = { rubro: "Gastronomía", sector: "San Antonio", difusion: "SI", sernatur: "NO APLICA" };
+      cargarFormPST(estado.snapshotModal);
+      modalPst.showModal();
+      document.getElementById("pst-nombre").focus();
+    });
+
+    function abrirEditarPST(id) {
+      const item = estado.pst.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById("titulo-modal-pst").textContent = `Editar: ${item.nombre}`;
+      estado.snapshotModal = { ...item };
+      cargarFormPST(item);
+      modalPst.showModal();
+      document.getElementById("pst-nombre").focus();
+    };
+
+    document.getElementById("btn-reset-pst").addEventListener("click", () => cargarFormPST(estado.snapshotModal || {}));
+    document.getElementById("btn-cancel-pst").addEventListener("click", () => modalPst.close());
+    document.getElementById("cerrar-modal-pst").addEventListener("click", () => modalPst.close());
+
+    document.getElementById("form-pst").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const nom = document.getElementById("pst-nombre").value.trim();
+      const telRes = normalizarTelCL(document.getElementById("pst-tel").value);
+      let ok = true;
+      document.getElementById("wrap-pst-nombre").classList.toggle("invalido", !nom);
+      document.getElementById("pst-nombre").setAttribute("aria-invalid", String(!nom));
+      if (!nom) ok = false;
+      document.getElementById("wrap-pst-tel").classList.toggle("invalido", !telRes.ok);
+      document.getElementById("pst-tel").setAttribute("aria-invalid", String(!telRes.ok));
+      if (!telRes.ok) ok = false;
+      if (!ok) {
+        document.getElementById(!nom ? "pst-nombre" : "pst-tel").focus();
+        return;
+      }
+
+      const id = document.getElementById("pst-id").value;
+      const obj = {
+        id: id || `DEMO-${String(estado.pst.length + 1).padStart(2, "0")}`,
+        nombre: nom,
+        rubro: document.getElementById("pst-rubro").value,
+        sector: document.getElementById("pst-sector").value,
+        tel: telRes.valor,
+        horario: document.getElementById("pst-horario").value.trim(),
+        difusion: document.getElementById("pst-difusion").value,
+        sernatur: document.getElementById("pst-sernatur").value,
+        gestion: "PENDIENTE"
+      };
+      if (id) {
+        const idx = estado.pst.findIndex(x => x.id === id);
+        if (idx >= 0) estado.pst[idx] = { ...estado.pst[idx], ...obj };
+      } else {
+        estado.pst.unshift(obj);
+      }
+      modalPst.close();
+      // Cerrar dialogos al hacer clic fuera del cuadro (backdrop)
+    [modalPst, modalEmp, modalPub].forEach(dlg => {
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.close();
+      });
+    });
+
+    renderTodo();
+      mostrarToast(telRes.completado ? `Guardado (${telRes.valor} completado con +569).` : `Registro "${obj.nombre}" guardado.`);
+    });
+
+    // Modal Emprendedor
+    const modalEmp = document.getElementById("modal-emp");
+    function limpiarFormEmp() {
+      document.getElementById("form-emp").reset();
+      document.querySelectorAll("#form-emp .invalido").forEach(el => el.classList.remove("invalido"));
+      ["emp-nombre", "emp-rut", "emp-tel"].forEach(cid => document.getElementById(cid).setAttribute("aria-invalid", "false"));
+    }
+    document.getElementById("btn-nuevo-emp").addEventListener("click", () => {
+      limpiarFormEmp();
+      modalEmp.showModal();
+      document.getElementById("emp-nombre").focus();
+    });
+    document.getElementById("btn-reset-emp").addEventListener("click", limpiarFormEmp);
+    document.getElementById("btn-cancel-emp").addEventListener("click", () => modalEmp.close());
+    document.getElementById("cerrar-modal-emp").addEventListener("click", () => modalEmp.close());
+
+    document.getElementById("form-emp").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const nom = document.getElementById("emp-nombre").value.trim();
+      const rutFmt = validarRutCL(document.getElementById("emp-rut").value);
+      const telRes = normalizarTelCL(document.getElementById("emp-tel").value);
+      const telOk = telRes.ok && Boolean(telRes.valor);
+
+      document.getElementById("wrap-emp-nombre").classList.toggle("invalido", !nom);
+      document.getElementById("emp-nombre").setAttribute("aria-invalid", String(!nom));
+      document.getElementById("wrap-emp-rut").classList.toggle("invalido", !rutFmt);
+      document.getElementById("emp-rut").setAttribute("aria-invalid", String(!rutFmt));
+      document.getElementById("wrap-emp-tel").classList.toggle("invalido", !telOk);
+      document.getElementById("emp-tel").setAttribute("aria-invalid", String(!telOk));
+      if (!nom || !rutFmt || !telOk) {
+        document.getElementById(!nom ? "emp-nombre" : (!rutFmt ? "emp-rut" : "emp-tel")).focus();
+        return;
+      }
+
+      estado.emprendedores.unshift({
+        nombre: nom,
+        rut: rutFmt,
+        negocio: document.getElementById("emp-negocio").value.trim(),
+        sector: document.getElementById("emp-sector").value,
+        tel: telRes.valor,
+        actividades: 1
+      });
+      modalEmp.close();
+      // Cerrar dialogos al hacer clic fuera del cuadro (backdrop)
+    [modalPst, modalEmp, modalPub].forEach(dlg => {
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.close();
+      });
+    });
+
+    renderTodo();
+      mostrarToast(`Emprendedor ${nom} registrado con RUT ${rutFmt}.`);
+    });
+
+    // Modal Simulacion de Publicacion
+    const modalPub = document.getElementById("modal-pub");
+    document.getElementById("btn-simular-pub").addEventListener("click", () => {
+      const listos = estado.pst.filter(p => calcularEstado(p).codigo === "LISTO");
+      const bloq = estado.pst.filter(p => calcularEstado(p).codigo === "BLOQUEADO");
+      document.getElementById("cuerpo-modal-pub").innerHTML = `
+        <p style="margin-bottom:12px;">Resultado simulado de la actualización automática hacia <strong>Catálogo Web</strong>, <strong>PDF interactivo</strong> e <strong>Instagram</strong>:</p>
+        <ul style="margin-left:20px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+          <li><strong>${listos.length} prestadores públicos</strong> quedarían publicados (0 datos privados ni RUT expuestos).</li>
+          <li><strong>${bloq.length} alojamientos sin SERNATUR</strong> quedan excluidos automáticamente por normativa.</li>
+          <li><strong>0 etiquetas visuales de SERNATUR</strong> en fichas de comida o artesanía.</li>
+        </ul>
+        <div class="aviso-box"><span>En la versión de escritorio de la oficina, este paso se ejecuta haciendo doble clic en <strong>ACTUALIZAR_CATALOGO.bat</strong> después de guardar el Excel.</span></div>
+      `;
+      modalPub.showModal();
+    });
+    document.getElementById("cerrar-modal-pub").addEventListener("click", () => modalPub.close());
+    document.getElementById("ok-modal-pub").addEventListener("click", () => modalPub.close());
+
+    // Cerrar dialogos al hacer clic fuera del cuadro (backdrop)
+    [modalPst, modalEmp, modalPub].forEach(dlg => {
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.close();
+      });
+    });
+
+    renderTodo();
+  </script>
+</body>
+</html>

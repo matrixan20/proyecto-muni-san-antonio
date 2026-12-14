@@ -233,20 +233,19 @@ def normalizar_si_no_atributo(val, etiqueta):
     return f"{etiqueta}: {s}"
 
 def limpiar_instagram(val, redes_generales=None):
-    """Retorna (handle_o_url, alerta_o_None). Rechaza nombres con espacios que no son usuarios IG."""
+    """Retorna (handle_o_url, alerta_o_None). Valida formato oficial IG: letras ASCII, numeros, punto y guion bajo."""
     s = limpiar_texto_una_linea(val)
     if s and s.lower() not in ("no", "si", "sí"):
         if "instagram.com" in s.lower():
             return s, None
-        # Los usuarios reales de Instagram no tienen espacios
-        if " " in s:
-            return None, f"INSTAGRAM_REVISAR ({s})"
         handle = s.lstrip("@").strip()
-        if handle and not handle.startswith("."):
+        # Instagram solo permite A-Z, a-z, 0-9, '.' y '_' (3 a 30 caracteres, sin espacios, &, ñ ni tildes)
+        if re.match(r"^[A-Za-z0-9][A-Za-z0-9._]{2,29}$", handle) and not handle.endswith("."):
             return f"@{handle}", None
+        return None, f"INSTAGRAM_REVISAR ({s})"
     if redes_generales:
-        m = re.search(r"IG\s*:\s*@?([A-Za-z0-9._]+)", str(redes_generales), re.IGNORECASE)
-        if m:
+        m = re.search(r"IG\s*:\s*@?([A-Za-z0-9][A-Za-z0-9._]{2,29})", str(redes_generales), re.IGNORECASE)
+        if m and not m.group(1).endswith("."):
             return f"@{m.group(1)}", None
     return None, None
 

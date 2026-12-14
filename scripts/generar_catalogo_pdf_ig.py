@@ -183,14 +183,17 @@ def limpiar_ig(ig_raw):
         return None, None
     if "instagram.com" in s.lower():
         url = s if s.startswith("http") else f"https://{s}"
-        handle = "@" + url.rstrip("/").split("/")[-1].split("?")[0]
-        return handle, url
-    if " " in s:
+        user = url.rstrip("/").split("/")[-1].split("?")[0]
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._]{2,29}$", user):
+            return None, None
+        return f"@{user}", f"https://www.instagram.com/{user}/"
+    user = s.lstrip("@").strip()
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._]{2,29}$", user) or user.endswith("."):
         return None, None
-    handle = s if s.startswith("@") else f"@{s}"
+    handle = f"@{user}"
     if len(handle) <= 4 or handle.lower() in IG_INVALIDOS:
         return None, None
-    return handle, f"https://www.instagram.com/{handle.lstrip('@')}/"
+    return handle, f"https://www.instagram.com/{user}/"
 
 def limpiar_web(web_raw):
     s = valor_limpio(web_raw)
@@ -549,15 +552,6 @@ def generar_pdf_interactivo(items, fuentes_pdf):
         c.setFont(F_BLD, 7.4)
         c.drawString(x + pad_x, cur_y, f"{p['subtipo']} · {p['sector']}")
 
-        if p["sernatur"]:
-            sw = 24 * mm
-            c.setFillColor(hex_color(PALETA["superficie_suave"]))
-            c.setStrokeColor(hex_color(PALETA["azul_inst"]))
-            c.setLineWidth(0.5)
-            c.roundRect(x + cw - pad_x - sw, cur_y - 1.2 * mm, sw, 4.8 * mm, 2.5, stroke=1, fill=1)
-            c.setFillColor(hex_color(PALETA["azul_inst"]))
-            c.setFont(F_BLD, 6.4)
-            c.drawCentredString(x + cw - pad_x - sw / 2, cur_y + 0.3 * mm, "SERNATUR")
 
         cur_y -= 5.4 * mm
 
@@ -846,7 +840,7 @@ def generar_carruseles_instagram(items, rutas_fuentes):
         if len(sub) > 16:
             for sec in ["Barrancas", "Llolleo", "San Antonio"]:
                 sec_items = [x for x in sub if x["sector"].startswith(sec)]
-                sec_items.sort(key=lambda x: (not x["sernatur"], x["instagram"] is None, x["whatsapp"] is None, x["nombre"].lower()))
+                sec_items.sort(key=lambda x: (x["instagram"] is None, x["whatsapp"] is None, x["nombre"].lower()))
                 if sec_items:
                     lotes_con_titulo.append((f"Sector {sec} · Destacados", sec_items[:4]))
         else:
@@ -920,11 +914,8 @@ def generar_carruseles_instagram(items, rutas_fuentes):
                 draw.rectangle([60, y_card + 12, 72, y_card + card_h - 12], fill=b["color"])
 
                 draw.text((104, y_card + 24), f"{p['subtipo']} · {p['sector']}", fill=PALETA["texto_suave"], font=f_bld_22)
-                if p["sernatur"]:
-                    draw.rounded_rectangle([W - 265, y_card + 20, W - 86, y_card + 54], radius=10, fill=PALETA["superficie_suave"], outline=PALETA["azul_inst"], width=2)
-                    draw.text((W - 242, y_card + 25), "SERNATUR", fill=PALETA["azul_inst"], font=f_bld_22)
 
-                nom_lns = wrap_pil(draw, p["nombre"], f_blk_38, W - 260, max_lines=1)
+                nom_lns = wrap_pil(draw, p["nombre"], f_blk_38, W - 190, max_lines=1)
                 draw.text((104, y_card + 60), nom_lns[0], fill=PALETA["texto"], font=f_blk_38)
 
                 ubic = " · ".join([v for v in (p["direccion"], p["sector"]) if v])
