@@ -37,6 +37,7 @@ jobs:
           cp web/index.html _site/index.html
           cp web/rutas.html _site/rutas.html
           cp web/rutas_datos.js _site/rutas_datos.js
+          cp web/editor_rutas.html _site/editor_rutas.html
           cp -r web/audios _site/audios
           if [ -d "web/i18n" ]; then
             cp -r web/i18n _site/i18n
@@ -45,8 +46,13 @@ jobs:
 
       - name: Verificar seguridad y exclusion de archivos internos
         run: |
-          if [ -e "_site/editor_rutas.html" ] || [ -e "_site/prototipo_gestor_diu.html" ]; then
-            echo "ERROR: Archivo interno detectado en _site/" >&2
+          if [ -e "_site/prototipo_gestor_diu.html" ]; then
+            echo "ERROR: Archivo interno bloqueado detectado en _site/prototipo_gestor_diu.html" >&2
+            exit 1
+          fi
+          html_no_autorizados=$(find _site -maxdepth 1 -type f -name "*.html" ! -name "index.html" ! -name "rutas.html" ! -name "editor_rutas.html")
+          if [ -n "$html_no_autorizados" ]; then
+            echo "ERROR: HTML no autorizado en _site/: $html_no_autorizados" >&2
             exit 1
           fi
           prohibidos=$(find _site -type f \( -name "*.xlsx" -o -name "*.csv" -o -name "*.py" -o -name "*.bat" -o -name ".env*" \))
@@ -54,7 +60,7 @@ jobs:
             echo "ERROR: Archivos prohibidos en _site/: $prohibidos" >&2
             exit 1
           fi
-          echo "OK: Lista blanca publica verificada en _site/."
+          echo "OK: Lista blanca verificada en _site/ (editor_rutas.html habilitado con noindex; prototipos y datos privados bloqueados)."
 
       - name: Subir artefacto de GitHub Pages
         uses: actions/upload-pages-artifact@v3

@@ -107,6 +107,16 @@
       height: 4px;
       width: 100%;
     }
+    .aviso-interno {
+      background: var(--alerta-bg);
+      color: var(--alerta-txt);
+      border-bottom: 1px solid rgba(146, 64, 14, 0.22);
+      padding: 8px 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.4;
+      flex: 0 0 auto;
+    }
 
     /* Cuerpo principal: panel izquierdo + mapa derecho */
     .workspace {
@@ -762,6 +772,10 @@
         <div style="background:#ADCC54"></div>
       </div>
     </header>
+
+    <div class="aviso-interno" id="aviso-interno" role="note">
+      Herramienta interna de edición: los cambios se guardan solo en este navegador y no alteran el sitio público. Al terminar, presiona 'Descargar rutas_datos.js' y envía el archivo al equipo para publicarlo.
+    </div>
 
     <div class="workspace">
       <aside class="panel" aria-label="Controles del editor de rutas">
