@@ -38,6 +38,9 @@ jobs:
           cp web/rutas.html _site/rutas.html
           cp web/rutas_datos.js _site/rutas_datos.js
           cp -r web/audios _site/audios
+          if [ -d "web/i18n" ]; then
+            cp -r web/i18n _site/i18n
+          fi
           touch _site/.nojekyll
 
       - name: Verificar seguridad y exclusion de archivos internos

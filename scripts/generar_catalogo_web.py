@@ -344,6 +344,37 @@ def generar_html(items):
     }}
     .nav-enlace:hover {{ background: rgba(254, 254, 254, 0.24); }}
     .nav-enlace:focus-visible {{ outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }}
+    .hero-acciones {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }}
+    .selector-idioma {{
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(254, 254, 254, 0.34);
+      background: #354B82;
+      color: var(--blanco);
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }}
+    .selector-idioma:hover {{
+      background: #2C3F6E;
+      border-color: rgba(254, 254, 254, 0.55);
+    }}
+    .selector-idioma:focus-visible {{
+      outline: 2px solid var(--amarillo-inst);
+      outline-offset: 2px;
+    }}
+    .selector-idioma option {{
+      background: var(--blanco);
+      color: var(--texto);
+    }}
     .kicker {{
       display: inline-flex;
       align-items: center;
@@ -792,16 +823,29 @@ def generar_html(items):
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
+  <a class="skip-link" id="skip-link" href="#contenido-principal">Saltar al contenido</a>
   {banner_modo}
   <header class="hero">
     <div class="hero-inner">
       <div class="hero-top-row">
-        <div class="kicker" style="margin-bottom:0">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</div>
-        <a class="nav-enlace" href="rutas.html">Rutas audioguiadas</a>
+        <div class="kicker" id="hero-kicker" style="margin-bottom:0">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</div>
+        <div class="hero-acciones">
+          <select id="selector-idioma" class="selector-idioma" aria-label="Idioma">
+            <option value="es">ES</option>
+            <option value="en" disabled>EN</option>
+            <option value="pt" disabled>PT</option>
+            <option value="fr" disabled>FR</option>
+            <option value="it" disabled>IT</option>
+            <option value="de" disabled>DE</option>
+            <option value="zh" disabled>ZH</option>
+            <option value="ja" disabled>JA</option>
+            <option value="ru" disabled>RU</option>
+          </select>
+          <a class="nav-enlace" id="link-nav-rutas" href="rutas.html">Rutas audioguiadas</a>
+        </div>
       </div>
-      <h1>Catálogo de Servicios Turísticos</h1>
-      <p class="lema">Herencia costera y memoria del litoral. Explora gastronomía local, alojamientos y oficios verificados de la comuna de San Antonio.</p>
+      <h1 id="hero-h1">Catálogo de Servicios Turísticos</h1>
+      <p class="lema" id="hero-lema">Herencia costera y memoria del litoral. Explora gastronomía local, alojamientos y oficios verificados de la comuna de San Antonio.</p>
       <div class="hero-meta">
         <span class="hero-meta-item">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -809,7 +853,7 @@ def generar_html(items):
         </span>
         <span class="hero-meta-item">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
-          Alianzas: Enoturismo Chile · Chile Cultura
+          <span id="txt-alianzas">Alianzas: Enoturismo Chile · Chile Cultura</span>
         </span>
         <span class="hero-meta-item" id="meta-total"></span>
       </div>
@@ -843,7 +887,7 @@ def generar_html(items):
       </div>
 
       <div class="chips-rapidos">
-        <span class="chips-label">Filtros rápidos</span>
+        <span class="chips-label" id="chips-label">Filtros rápidos</span>
         <button type="button" class="chip" aria-pressed="false" data-flag="accesible">Accesibilidad</button>
         <button type="button" class="chip" aria-pressed="false" data-flag="vegano">Opción vegana o vegetariana</button>
         <button type="button" class="chip" aria-pressed="false" data-flag="ingles">Atención en inglés</button>
@@ -853,7 +897,7 @@ def generar_html(items):
 
     <div class="barra-estado">
       <div id="contador-resultados"></div>
-      <div>Actualizado al {fecha_act}</div>
+      <div id="fecha-actualizacion">Actualizado al {fecha_act}</div>
     </div>
 
     <section class="grid-cards" id="grid-cards" aria-live="polite"></section>
@@ -862,26 +906,109 @@ def generar_html(items):
   <footer>
     <div class="footer-inner">
       <div>
-        <strong>Oficina de Turismo · Departamento de Desarrollo Económico</strong>
-        Ilustre Municipalidad de San Antonio · Temporada 2026-2027<br />
-        <span class="footer-accent">Herencia costera y memoria del litoral</span>
+        <strong id="footer-titulo">Oficina de Turismo · Departamento de Desarrollo Económico</strong>
+        <span id="footer-sub">Ilustre Municipalidad de San Antonio · Temporada 2026-2027</span><br />
+        <span class="footer-accent" id="footer-lema">Herencia costera y memoria del litoral</span>
       </div>
       <div>
-        ¿Tienes un servicio turístico en San Antonio y quieres sumarte o actualizar tus datos?<br />
-        Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.
+        <span id="footer-cta-1">¿Tienes un servicio turístico en San Antonio y quieres sumarte o actualizar tus datos?</span><br />
+        <span id="footer-cta-2">Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.</span>
       </div>
     </div>
   </footer>
 
   <script>
     const PRESTADORES = {datos_json};
+    const FECHA_ACT = "{fecha_act}";
+    const LANG_STORAGE_KEY = "turismo_san_antonio_lang_v1";
+    const IDIOMAS_VALIDOS = ["es", "en", "pt", "fr", "it", "de", "zh", "ja", "ru"];
+
+    const UI_ES = {{
+      doc_title: "Catálogo de Servicios Turísticos · San Antonio 2026-2027",
+      skip_link: "Saltar al contenido",
+      kicker: "Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027",
+      nav_rutas: "Rutas audioguiadas",
+      hero_h1: "Catálogo de Servicios Turísticos",
+      hero_lema: "Herencia costera y memoria del litoral. Explora gastronomía local, alojamientos y oficios verificados de la comuna de San Antonio.",
+      alianzas: "Alianzas: Enoturismo Chile · Chile Cultura",
+      meta_total: "{{n}} prestadores verificados",
+      bloque_todos: "Todos",
+      bloque_sabores: "Sabores del Litoral",
+      bloque_alojar: "Dónde Alojar",
+      bloque_cultura: "Cultura, Patrimonio y Oficios",
+      bloque_experiencias: "Experiencias, Tours y Movilidad",
+      placeholder_buscar: "Buscar por nombre, sector o especialidad",
+      opt_todos_sectores: "Todos los sectores",
+      opt_todas_categorias: "Todas las categorías",
+      btn_limpiar: "Limpiar",
+      chips_label: "Filtros rápidos",
+      chip_accesible: "Accesibilidad",
+      chip_vegano: "Opción vegana o vegetariana",
+      chip_ingles: "Atención en inglés",
+      chip_whatsapp: "Con WhatsApp",
+      mostrando_res: "Mostrando {{visibles}} de {{total}} servicios turísticos",
+      actualizado_al: "Actualizado al {{fecha}}",
+      btn_whatsapp: "WhatsApp",
+      btn_llamar: "Llamar",
+      btn_como_llegar: "Cómo llegar",
+      btn_sitio_web: "Sitio web",
+      vacio_h3: "Sin resultados para esta búsqueda",
+      vacio_p: "Prueba quitando alguno de los filtros o seleccionando otro sector de San Antonio.",
+      btn_limpiar_filtros: "Limpiar filtros",
+      footer_titulo: "Oficina de Turismo · Departamento de Desarrollo Económico",
+      footer_sub: "Ilustre Municipalidad de San Antonio · Temporada 2026-2027",
+      footer_lema: "Herencia costera y memoria del litoral",
+      footer_cta_1: "¿Tienes un servicio turístico en San Antonio y quieres sumarte o actualizar tus datos?",
+      footer_cta_2: "Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.",
+      label_idioma: "Idioma"
+    }};
+    const i18nCache = {{}};
+    let i18nActual = null;
+
+    function t(clave, vars) {{
+      let txt = (i18nActual && i18nActual.ui && i18nActual.ui[clave]) || UI_ES[clave] || "";
+      if (vars && typeof vars === "object") {{
+        Object.keys(vars).forEach(k => {{
+          txt = txt.replaceAll("{{" + k + "}}", String(vars[k]));
+        }});
+      }}
+      return txt;
+    }}
+
+    function trMapa(seccion, valor) {{
+      if (!valor) return "";
+      if (i18nActual && i18nActual[seccion] && i18nActual[seccion][valor]) {{
+        return i18nActual[seccion][valor];
+      }}
+      return valor;
+    }}
+
+    function trSubtipoORubro(p) {{
+      if (p.subtipo) return trMapa("subtipos", p.subtipo);
+      return trMapa("rubros", p.rubro);
+    }}
+
+    function leerIdiomaGuardado() {{
+      try {{
+        const raw = localStorage.getItem(LANG_STORAGE_KEY);
+        return IDIOMAS_VALIDOS.includes(raw) ? raw : "es";
+      }} catch {{
+        return "es";
+      }}
+    }}
+
+    function guardarIdioma(lang) {{
+      try {{
+        localStorage.setItem(LANG_STORAGE_KEY, lang);
+      }} catch {{}}
+    }}
 
     const BLOQUES_CONFIG = [
-      {{ id: "todos", nombre: "Todos", color: "#4C67A7" }},
-      {{ id: "sabores", nombre: "Sabores del Litoral", color: "#F49935" }},
-      {{ id: "alojar", nombre: "Dónde Alojar", color: "#16B7CB" }},
-      {{ id: "cultura", nombre: "Cultura, Patrimonio y Oficios", color: "#EC6B83" }},
-      {{ id: "experiencias", nombre: "Experiencias, Tours y Movilidad", color: "#ADCC54" }}
+      {{ id: "todos", uiKey: "bloque_todos", nombre: "Todos", color: "#4C67A7" }},
+      {{ id: "sabores", uiKey: "bloque_sabores", nombre: "Sabores del Litoral", color: "#F49935" }},
+      {{ id: "alojar", uiKey: "bloque_alojar", nombre: "Dónde Alojar", color: "#16B7CB" }},
+      {{ id: "cultura", uiKey: "bloque_cultura", nombre: "Cultura, Patrimonio y Oficios", color: "#EC6B83" }},
+      {{ id: "experiencias", uiKey: "bloque_experiencias", nombre: "Experiencias, Tours y Movilidad", color: "#ADCC54" }}
     ];
 
     const ICONOS = {{
@@ -896,6 +1023,7 @@ def generar_html(items):
     }};
 
     const estado = {{
+      lang: "es",
       bloque: "todos",
       q: "",
       sector: "",
@@ -918,9 +1046,7 @@ def generar_html(items):
     const norm = (str) => String(str ?? "")
       .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
 
-    function poblarControles() {{
-      document.getElementById("meta-total").textContent = `${{PRESTADORES.length}} prestadores verificados`;
-
+    function renderTabsBloques() {{
       const tabsEl = document.getElementById("tabs-bloques");
       tabsEl.innerHTML = "";
       BLOQUES_CONFIG.forEach(b => {{
@@ -935,7 +1061,8 @@ def generar_html(items):
         btn.setAttribute("aria-selected", String(activo));
         btn.className = "tab-btn" + (activo ? " active" : "");
         btn.dataset.bloque = b.id;
-        btn.innerHTML = `<span class="dot" style="background:${{b.color}}"></span>${{esc(b.nombre)}} <span class="cnt">${{count}}</span>`;
+        const etiqueta = t(b.uiKey) || b.nombre;
+        btn.innerHTML = `<span class="dot" style="background:${{b.color}}"></span>${{esc(etiqueta)}} <span class="cnt">${{count}}</span>`;
         btn.addEventListener("click", () => {{
           estado.bloque = b.id;
           estado.subtipo = "";
@@ -945,22 +1072,37 @@ def generar_html(items):
         }});
         tabsEl.appendChild(btn);
       }});
+    }}
+
+    function poblarControles() {{
+      document.getElementById("meta-total").textContent = t("meta_total", {{ n: PRESTADORES.length }});
+      renderTabsBloques();
 
       const sectores = [...new Set(PRESTADORES.map(p => p.sector).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
       const selSec = document.getElementById("filtro-sector");
+      selSec.innerHTML = "";
+      const optTodos = document.createElement("option");
+      optTodos.value = "";
+      optTodos.textContent = t("opt_todos_sectores");
+      selSec.appendChild(optTodos);
       sectores.forEach(s => {{
         const opt = document.createElement("option");
         opt.value = s;
         opt.textContent = s;
         selSec.appendChild(opt);
       }});
+      selSec.value = estado.sector;
 
       poblarSubtipos();
     }}
 
     function poblarSubtipos() {{
       const selSub = document.getElementById("filtro-subtipo");
-      selSub.innerHTML = '<option value="">Todas las categorías</option>';
+      selSub.innerHTML = "";
+      const optTodas = document.createElement("option");
+      optTodas.value = "";
+      optTodas.textContent = t("opt_todas_categorias");
+      selSub.appendChild(optTodas);
       const base = estado.bloque === "todos"
         ? PRESTADORES
         : PRESTADORES.filter(p => p.bloque_id === estado.bloque);
@@ -968,7 +1110,7 @@ def generar_html(items):
       subtipos.forEach(st => {{
         const opt = document.createElement("option");
         opt.value = st;
-        opt.textContent = st;
+        opt.textContent = trMapa("subtipos", st) !== st ? trMapa("subtipos", st) : trMapa("rubros", st);
         selSub.appendChild(opt);
       }});
       selSub.value = estado.subtipo;
@@ -993,8 +1135,10 @@ def generar_html(items):
         }}
         if (qNorm) {{
           const texto = norm([
-            p.nombre, p.rubro, p.subtipo, p.sector, p.direccion,
-            p.descripcion, p.pagos, (p.atributos || []).join(" ")
+            p.nombre, p.rubro, p.subtipo, trMapa("rubros", p.rubro), trMapa("subtipos", p.subtipo),
+            p.sector, p.direccion, p.descripcion, p.pagos,
+            (p.atributos || []).join(" "),
+            (p.atributos || []).map(a => trMapa("atributos", a)).join(" ")
           ].join(" "));
           if (!texto.includes(qNorm)) return false;
         }}
@@ -1005,7 +1149,7 @@ def generar_html(items):
     function crearTarjeta(p) {{
       const ubicacion = [p.direccion, p.sector].filter(Boolean).join(" · ");
       const attrsHtml = (p.atributos || []).slice(0, 6)
-        .map(a => `<span class="tag-attr">${{esc(a)}}</span>`).join("");
+        .map(a => `<span class="tag-attr">${{esc(trMapa("atributos", a))}}</span>`).join("");
 
       const botones = [];
       const waSafe = urlSegura(p.whatsapp);
@@ -1015,18 +1159,18 @@ def generar_html(items):
       const webSafe = urlSegura(p.web);
 
       if (waSafe) {{
-        botones.push(`<a class="btn-acc btn-primario" href="${{esc(waSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.msg}}WhatsApp</a>`);
+        botones.push(`<a class="btn-acc btn-primario" href="${{esc(waSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.msg}}${{esc(t("btn_whatsapp"))}}</a>`);
       }} else if (telSafe) {{
-        botones.push(`<a class="btn-acc btn-primario" href="${{esc(telSafe)}}">${{ICONOS.phone}}Llamar</a>`);
+        botones.push(`<a class="btn-acc btn-primario" href="${{esc(telSafe)}}">${{ICONOS.phone}}${{esc(t("btn_llamar"))}}</a>`);
       }}
       if (mapsSafe) {{
-        botones.push(`<a class="btn-acc" href="${{esc(mapsSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.pin}}Cómo llegar</a>`);
+        botones.push(`<a class="btn-acc" href="${{esc(mapsSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.pin}}${{esc(t("btn_como_llegar"))}}</a>`);
       }}
       if (igSafe) {{
         botones.push(`<a class="btn-acc" href="${{esc(igSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.ig}}${{esc(p.instagram)}}</a>`);
       }}
       if (webSafe) {{
-        botones.push(`<a class="btn-acc" href="${{esc(webSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.web}}Sitio web</a>`);
+        botones.push(`<a class="btn-acc" href="${{esc(webSafe)}}" target="_blank" rel="noopener noreferrer">${{ICONOS.web}}${{esc(t("btn_sitio_web"))}}</a>`);
       }}
 
       return `
@@ -1035,11 +1179,11 @@ def generar_html(items):
             <div class="card-top">
               <span class="etiqueta-bloque">
                 <span class="dot" style="background:${{esc(p.bloque_color)}}"></span>
-                ${{esc(p.bloque_nombre)}}
+                ${{esc(trMapa("bloques", p.bloque_nombre))}}
               </span>
             </div>
             <h2>${{esc(p.nombre)}}</h2>
-            <div class="subtipo">${{esc(p.subtipo || p.rubro)}}</div>
+            <div class="subtipo">${{esc(trSubtipoORubro(p))}}</div>
             ${{p.descripcion ? `<p class="desc">${{esc(p.descripcion)}}</p>` : ''}}
 
             <ul class="datos-lista">
@@ -1060,14 +1204,14 @@ def generar_html(items):
       const lista = filtrar();
       const grid = document.getElementById("grid-cards");
       const cont = document.getElementById("contador-resultados");
-      cont.innerHTML = `Mostrando <strong>${{lista.length}}</strong> de <strong>${{PRESTADORES.length}}</strong> servicios turísticos`;
+      cont.textContent = t("mostrando_res", {{ visibles: lista.length, total: PRESTADORES.length }});
 
       if (lista.length === 0) {{
         grid.innerHTML = `
           <div class="vacio" style="grid-column: 1 / -1">
-            <h3>Sin resultados para esta búsqueda</h3>
-            <p style="margin-bottom: 16px;">Prueba quitando alguno de los filtros o seleccionando otro sector de San Antonio.</p>
-            <button type="button" class="btn-limpiar" id="btn-limpiar-vacio">Limpiar filtros</button>
+            <h3>${{esc(t("vacio_h3"))}}</h3>
+            <p style="margin-bottom: 16px;">${{esc(t("vacio_p"))}}</p>
+            <button type="button" class="btn-limpiar" id="btn-limpiar-vacio">${{esc(t("btn_limpiar_filtros"))}}</button>
           </div>
         `;
         const btnVacio = document.getElementById("btn-limpiar-vacio");
@@ -1121,9 +1265,119 @@ def generar_html(items):
         renderizar();
       }});
     }});
+    function aplicarTextosCatalogo() {{
+      document.documentElement.lang = estado.lang;
+      document.title = t("doc_title");
+      const sel = document.getElementById("selector-idioma");
+      if (sel) sel.setAttribute("aria-label", t("label_idioma"));
+      const setTxt = (id, key, vars) => {{
+        const el = document.getElementById(id);
+        if (el) el.textContent = t(key, vars);
+      }};
+      setTxt("skip-link", "skip_link");
+      setTxt("hero-kicker", "kicker");
+      setTxt("link-nav-rutas", "nav_rutas");
+      setTxt("hero-h1", "hero_h1");
+      setTxt("hero-lema", "hero_lema");
+      setTxt("txt-alianzas", "alianzas");
+      setTxt("meta-total", "meta_total", {{ n: PRESTADORES.length }});
+      setTxt("btn-limpiar", "btn_limpiar");
+      setTxt("chips-label", "chips_label");
+      setTxt("fecha-actualizacion", "actualizado_al", {{ fecha: FECHA_ACT }});
+      setTxt("footer-titulo", "footer_titulo");
+      setTxt("footer-sub", "footer_sub");
+      setTxt("footer-lema", "footer_lema");
+      setTxt("footer-cta-1", "footer_cta_1");
+      setTxt("footer-cta-2", "footer_cta_2");
+
+      const busc = document.getElementById("buscador");
+      if (busc) busc.placeholder = t("placeholder_buscar");
+
+      const mapaChips = {{
+        accesible: "chip_accesible",
+        vegano: "chip_vegano",
+        ingles: "chip_ingles",
+        whatsapp: "chip_whatsapp"
+      }};
+      document.querySelectorAll(".chip").forEach(ch => {{
+        const k = mapaChips[ch.dataset.flag];
+        if (k) ch.textContent = t(k);
+      }});
+
+      const linkRutas = document.getElementById("link-nav-rutas");
+      if (linkRutas) {{
+        linkRutas.href = estado.lang !== "es"
+          ? `rutas.html?lang=${{encodeURIComponent(estado.lang)}}`
+          : "rutas.html";
+      }}
+    }}
+
+    async function cargarIdiomasDisponibles() {{
+      const sel = document.getElementById("selector-idioma");
+      if (!sel || typeof fetch !== "function") return ["es"];
+      try {{
+        const resp = await fetch("i18n/idiomas.json", {{ cache: "no-cache" }});
+        if (!resp.ok) return ["es"];
+        const data = await resp.json();
+        const disp = Array.isArray(data && data.disponibles) ? data.disponibles : ["es"];
+        const setDisp = new Set(["es", ...disp]);
+        [...sel.options].forEach(opt => {{
+          opt.disabled = !setDisp.has(opt.value);
+        }});
+        return [...setDisp];
+      }} catch {{
+        return ["es"];
+      }}
+    }}
+
+    async function cambiarIdioma(nuevoLang, guardar = true) {{
+      const lang = IDIOMAS_VALIDOS.includes(nuevoLang) ? nuevoLang : "es";
+      const sel = document.getElementById("selector-idioma");
+
+      if (lang === "es") {{
+        estado.lang = "es";
+        i18nActual = null;
+      }} else {{
+        let paquete = i18nCache[lang];
+        if (!paquete && typeof fetch === "function") {{
+          try {{
+            const resp = await fetch(`i18n/catalogo_${{lang}}.json`, {{ cache: "no-cache" }});
+            if (resp.ok) {{
+              paquete = await resp.json();
+              i18nCache[lang] = paquete;
+            }}
+          }} catch {{}}
+        }}
+        if (paquete) {{
+          estado.lang = lang;
+          i18nActual = paquete;
+        }} else {{
+          estado.lang = "es";
+          i18nActual = null;
+        }}
+      }}
+
+      if (sel) {{
+        const opt = [...sel.options].find(o => o.value === estado.lang);
+        if (opt) opt.disabled = false;
+        sel.value = estado.lang;
+      }}
+      if (guardar) {{
+        guardarIdioma(estado.lang);
+      }}
+      aplicarTextosCatalogo();
+      poblarControles();
+      renderizar();
+    }}
+
+    document.getElementById("selector-idioma").addEventListener("change", (ev) => {{
+      cambiarIdioma(ev.target.value, true);
+    }});
+
     document.getElementById("btn-limpiar").addEventListener("click", limpiarFiltros);
 
     poblarControles();
+    aplicarTextosCatalogo();
     const paramsUrl = new URLSearchParams(window.location.search);
     const secParam = paramsUrl.get("sector");
     if (secParam) {{
@@ -1135,6 +1389,18 @@ def generar_html(items):
       }}
     }}
     renderizar();
+
+    const langParam = paramsUrl.get("lang");
+    const langInicial = (langParam && IDIOMAS_VALIDOS.includes(langParam))
+      ? langParam
+      : leerIdiomaGuardado();
+    cargarIdiomasDisponibles().then((disponibles) => {{
+      if (langInicial !== "es" && disponibles.includes(langInicial)) {{
+        cambiarIdioma(langInicial, Boolean(langParam));
+      }} else if (langParam && langInicial !== "es") {{
+        cambiarIdioma(langInicial, true);
+      }}
+    }});
   </script>
 </body>
 </html>

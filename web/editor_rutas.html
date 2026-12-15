@@ -448,6 +448,24 @@
     }
     .pin-parada-edit:active { cursor: grabbing; }
 
+    .pin-desvio-edit {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 11px;
+      background: #FEFEFE;
+      color: #111827;
+      border: 2px dashed #111827;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.30);
+      cursor: grab;
+    }
+    .pin-desvio-edit:active { cursor: grabbing; }
+
     .pin-waypoint {
       width: 16px;
       height: 16px;
@@ -1103,6 +1121,35 @@
         });
       });
 
+      // Pin arrastrable del desvio opcional (3b) si existe en la ruta
+      const desvio = ruta.desvio_opcional;
+      if (desvio && Number.isFinite(desvio.lat) && Number.isFinite(desvio.lng)) {
+        const pOrigen = ruta.paradas.find(p => p.orden === desvio.despues_de_parada);
+        if (pOrigen) {
+          L.polyline(
+            [[pOrigen.lat, pOrigen.lng], [desvio.lat, desvio.lng]],
+            { color: ruta.color, weight: 3.5, opacity: 0.85, dashArray: "6 6", lineCap: "round" }
+          ).addTo(capaTrazado);
+        }
+        const icDesv = L.divIcon({
+          className: "",
+          html: '<div class="pin-desvio-edit">3b</div>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+        const mkDesv = L.marker([desvio.lat, desvio.lng], { icon: icDesv, draggable: true, zIndexOffset: 380 })
+          .addTo(capaPines)
+          .bindTooltip(`3b. ${desvio.nombre} (desvío opcional · arrastra para mover)`, { direction: "top", offset: [0, -14] });
+        mkDesv.on("dragend", (ev) => {
+          const pos = ev.target.getLatLng();
+          desvio.lat = red5(pos.lat);
+          desvio.lng = red5(pos.lng);
+          estado.editadaPorRuta[ruta.id] = true;
+          mostrarEstado(`Desvío 3b reubicado en ${desvio.lat.toFixed(5)}, ${desvio.lng.toFixed(5)}.`, "ok");
+          renderEditor(false);
+        });
+      }
+
       // Puntos de paso (waypoints) editables y arrastrables
       const wpsMap = estado.waypointsPorRuta[ruta.id] || {};
       Object.keys(wpsMap).forEach(legKey => {
@@ -1151,15 +1198,31 @@
 
       document.getElementById("titulo-paradas-edit").textContent = `Paradas de ${ruta.nombre} (${ruta.paradas.length})`;
       const cont = document.getElementById("lista-paradas-edit");
-      cont.innerHTML = ruta.paradas.map((p, idx) => `
-        <button type="button" class="parada-item" data-idx="${idx}">
-          <span class="parada-num" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.orden}</span>
-          <span class="parada-datos">
-            <span class="parada-nombre" style="display:block;text-align:left;">${esc(p.nombre)}</span>
-            <span class="parada-coords" style="display:block;text-align:left;">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</span>
-          </span>
-        </button>
-      `).join("");
+      const itemsHtml = [];
+      const desvio = ruta.desvio_opcional;
+      ruta.paradas.forEach((p, idx) => {
+        itemsHtml.push(`
+          <button type="button" class="parada-item" data-idx="${idx}">
+            <span class="parada-num" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.orden}</span>
+            <span class="parada-datos">
+              <span class="parada-nombre" style="display:block;text-align:left;">${esc(p.nombre)}</span>
+              <span class="parada-coords" style="display:block;text-align:left;">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</span>
+            </span>
+          </button>
+        `);
+        if (desvio && desvio.despues_de_parada === p.orden && Number.isFinite(desvio.lat) && Number.isFinite(desvio.lng)) {
+          itemsHtml.push(`
+            <button type="button" class="parada-item" data-desvio="1" style="border-style:dashed;">
+              <span class="parada-num" style="background:#FEFEFE;color:#111827;border:2px dashed #111827;">3b</span>
+              <span class="parada-datos">
+                <span class="parada-nombre" style="display:block;text-align:left;">${esc(desvio.nombre)}</span>
+                <span class="parada-coords" style="display:block;text-align:left;">Desvío opcional · ${desvio.lat.toFixed(5)}, ${desvio.lng.toFixed(5)}</span>
+              </span>
+            </button>
+          `);
+        }
+      });
+      cont.innerHTML = itemsHtml.join("");
     }
 
     function renderEditor(ajustarVista = false) {
@@ -1185,6 +1248,15 @@
           pCopia.lng = red5(editada.paradas[pIdx].lng);
           return pCopia;
         });
+
+        if (orig.desvio_opcional && typeof orig.desvio_opcional === "object") {
+          const dCopia = clonar(orig.desvio_opcional);
+          if (editada.desvio_opcional && Number.isFinite(editada.desvio_opcional.lat) && Number.isFinite(editada.desvio_opcional.lng)) {
+            dCopia.lat = red5(editada.desvio_opcional.lat);
+            dCopia.lng = red5(editada.desvio_opcional.lng);
+          }
+          copia.desvio_opcional = dCopia;
+        }
 
         // En modo Trazo libre, garantizar siempre que trazado = secuencia exacta paradas + puntos amarillos
         if (modoRuta === "libre" && (fueEditada || tienePuntosPaso || editada.trazado_manual === true)) {
@@ -1324,6 +1396,10 @@
       const btn = ev.target.closest("button.parada-item");
       if (!btn || !mapa) return;
       const ruta = obtenerRuta();
+      if (btn.dataset.desvio === "1" && ruta.desvio_opcional && Number.isFinite(ruta.desvio_opcional.lat)) {
+        mapa.setView([ruta.desvio_opcional.lat, ruta.desvio_opcional.lng], 17, { animate: true });
+        return;
+      }
       const p = ruta.paradas[Number(btn.dataset.idx)];
       if (p) {
         mapa.setView([p.lat, p.lng], 17, { animate: true });
