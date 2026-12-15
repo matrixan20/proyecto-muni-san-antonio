@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Editor Interno de Rutas · Turismo San Antonio 2026-2027</title>
+  <meta name="description" content="Editor visual interno de rutas audioguiadas para la Oficina de Turismo de San Antonio 2026-2027." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234C67A7'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FEEE00'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
@@ -34,6 +36,9 @@
       --alerta-txt: #92400E;
       --ok-bg: #F0FDF4;
       --ok-txt: #166534;
+      --peligro-txt: #991B1B;
+      --peligro-bg: #FEF2F2;
+      --peligro-borde: rgba(153, 27, 27, 0.28);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -243,7 +248,91 @@
       color: var(--texto);
     }
     .btn-amarillo:hover { background: #E9DA00; border-color: #E9DA00; }
+    .btn-topbar-sec {
+      background: var(--blanco);
+      border-color: var(--blanco);
+      color: var(--azul-inst);
+    }
+    .btn-topbar-sec:hover { background: #EEF2FA; border-color: #EEF2FA; }
+    .btn-peligro {
+      background: var(--blanco);
+      border-color: var(--peligro-borde);
+      color: var(--peligro-txt);
+    }
+    .btn-peligro:hover { background: var(--peligro-bg); border-color: var(--peligro-txt); }
+    .btn-chico {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
     .btn-ancho { width: 100%; }
+    .btn[hidden] { display: none; }
+
+    /* Indicador discreto de borrador local */
+    .borrador-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--fondo);
+    }
+    .borrador-panel.pendiente {
+      background: var(--alerta-bg);
+      border-color: rgba(146, 64, 14, 0.25);
+    }
+    .borrador-texto {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--texto-sec);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .borrador-panel.pendiente .borrador-texto {
+      color: var(--alerta-txt);
+    }
+    .borrador-punto {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--texto-muted);
+      flex-shrink: 0;
+    }
+    .borrador-panel.pendiente .borrador-punto {
+      background: var(--naranja);
+    }
+
+    .ruta-acciones-fila {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .ruta-acciones-fila[hidden] { display: none; }
+
+    .seccion-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .barra-agregar-parada {
+      background: #EEF2FA;
+      border: 1px solid var(--azul-inst);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .barra-agregar-parada[hidden] { display: none; }
+    .barra-agregar-parada p {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--azul-inst);
+    }
 
     /* Estado y metricas */
     .metricas-grid {
@@ -296,6 +385,21 @@
       flex-direction: column;
       gap: 6px;
     }
+    .parada-fila {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .parada-fila .parada-item {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .parada-acciones {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
     .parada-item {
       background: var(--fondo);
       border: 1px solid var(--borde);
@@ -307,6 +411,7 @@
       cursor: pointer;
       transition: border-color 150ms ease, background-color 150ms ease;
     }
+    .parada-item:focus-visible { outline: 2px solid var(--azul-inst); outline-offset: 2px; }
     .parada-item:hover {
       border-color: var(--azul-inst);
       background: var(--superficie-suave);
@@ -494,6 +599,141 @@
       stroke-linejoin: round;
       flex-shrink: 0;
     }
+
+    /* Dialogos nativos accesibles (Modern Web Guidance) */
+    dialog.dlg-editor {
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 12px;
+      padding: 0;
+      width: min(540px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      background: var(--blanco);
+      color: var(--texto);
+      box-shadow: 0 12px 32px rgba(17, 24, 39, 0.24);
+    }
+    dialog.dlg-editor[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    dialog.dlg-editor.dlg-chico {
+      width: min(420px, calc(100vw - 24px));
+    }
+    dialog.dlg-editor:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.dlg-editor::backdrop {
+      background: rgba(17, 24, 39, 0.5);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .dlg-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--borde);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--fondo);
+    }
+    .dlg-head h1 {
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--texto);
+    }
+    .dlg-form {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    .dlg-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dlg-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .dlg-grid-2 { grid-template-columns: 1fr; }
+    }
+    .campo-grupo {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .campo-input,
+    .campo-textarea,
+    .campo-select {
+      width: 100%;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--texto);
+      background: var(--blanco);
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .campo-input,
+    .campo-select {
+      height: 38px;
+    }
+    .campo-textarea {
+      resize: vertical;
+      min-height: 64px;
+      line-height: 1.45;
+    }
+    .campo-input:focus-visible,
+    .campo-textarea:focus-visible,
+    .campo-select:focus-visible {
+      outline: 2px solid var(--azul-inst);
+      outline-offset: 2px;
+    }
+    .campo-input[aria-invalid="true"],
+    .campo-textarea[aria-invalid="true"],
+    .campo-select[aria-invalid="true"] {
+      border-color: var(--peligro-txt);
+      background: var(--peligro-bg);
+    }
+    .campo-error {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--peligro-txt);
+      min-height: 0;
+    }
+    .campo-error[hidden] { display: none; }
+    .color-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-muestra {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--borde-fuerte);
+      flex-shrink: 0;
+    }
+    .dlg-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--borde);
+      background: var(--fondo);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dlg-confirmar-txt {
+      font-size: 0.84rem;
+      color: var(--texto-sec);
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -505,6 +745,10 @@
           <span class="marca-etiqueta">Uso interno · Oficina de Turismo 2026-2027</span>
         </div>
         <div class="topbar-acciones">
+          <button type="button" class="btn btn-topbar-sec" id="btn-nueva-ruta">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+            + Nueva ruta
+          </button>
           <button type="button" class="btn btn-amarillo" id="btn-descargar">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
             Descargar rutas_datos.js
@@ -524,6 +768,10 @@
         <div class="seccion">
           <label class="campo-label" for="selector-ruta">Circuito a editar</label>
           <select id="selector-ruta" class="selector-ruta"></select>
+          <div class="ruta-acciones-fila" id="acciones-ruta-nueva" hidden>
+            <button type="button" class="btn btn-chico" id="btn-editar-ruta">Editar datos</button>
+            <button type="button" class="btn btn-chico btn-peligro" id="btn-eliminar-ruta">Eliminar ruta</button>
+          </div>
           <div class="metricas-grid">
             <div class="metrica-caja">
               <div class="metrica-valor" id="met-dist">0 m</div>
@@ -537,6 +785,15 @@
               <div class="metrica-valor" id="met-pts">0</div>
               <div class="metrica-lbl">Puntos trazo</div>
             </div>
+          </div>
+          <div class="borrador-panel" id="panel-borrador">
+            <div class="borrador-texto" id="indicador-borrador" aria-live="polite">
+              <span class="borrador-punto" aria-hidden="true"></span>
+              <span id="indicador-borrador-txt">Sin cambios locales · Base cargada desde rutas_datos.js</span>
+            </div>
+            <button type="button" class="btn btn-chico btn-ancho" id="btn-restaurar-datos" disabled>
+              Restaurar desde rutas_datos.js
+            </button>
           </div>
         </div>
 
@@ -565,7 +822,17 @@
         </div>
 
         <div class="seccion">
-          <div class="seccion-titulo" id="titulo-paradas-edit">Paradas (arrastrables en el mapa)</div>
+          <div class="seccion-head">
+            <div class="seccion-titulo" id="titulo-paradas-edit">Paradas (arrastrables en el mapa)</div>
+            <button type="button" class="btn btn-chico btn-primario" id="btn-agregar-parada" hidden>+ Agregar parada</button>
+          </div>
+          <div class="barra-agregar-parada" id="barra-agregar-parada" hidden>
+            <p>Haz clic en el mapa para ubicar la nueva parada o créala en el centro visible.</p>
+            <div class="acciones-grid">
+              <button type="button" class="btn btn-chico btn-primario" id="btn-parada-centro">Ubicar en centro</button>
+              <button type="button" class="btn btn-chico" id="btn-cancelar-parada">Cancelar</button>
+            </div>
+          </div>
           <div class="lista-paradas" id="lista-paradas-edit"></div>
         </div>
       </aside>
@@ -589,6 +856,135 @@
     </div>
   </div>
 
+  <!-- Dialogo nativo: Crear o editar ruta -->
+  <dialog id="dlg-ruta" class="dlg-editor" closedby="any" aria-labelledby="dlg-ruta-titulo">
+    <div class="dlg-head">
+      <h1 id="dlg-ruta-titulo">Nueva ruta turística</h1>
+      <button type="button" class="btn btn-chico" id="btn-cerrar-dlg-ruta" aria-label="Cerrar diálogo">Cerrar</button>
+    </div>
+    <form id="form-ruta" class="dlg-form" novalidate>
+      <div class="dlg-body">
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-ruta-nombre">Nombre de la ruta (obligatorio)</label>
+          <input type="text" id="campo-ruta-nombre" class="campo-input" required maxlength="100" placeholder="Ej. Miradores de Cartagena y Pelancura" aria-invalid="false" autofocus />
+          <span class="campo-error" id="err-ruta-nombre" hidden>Ingresa un nombre para la ruta.</span>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-ruta-subtitulo">Subtítulo</label>
+          <input type="text" id="campo-ruta-subtitulo" class="campo-input" maxlength="120" placeholder="Ej. Herencia costera y memoria del litoral" aria-invalid="false" />
+        </div>
+
+        <div class="dlg-grid-2">
+          <div class="campo-grupo">
+            <label class="campo-label" for="campo-ruta-color">Color oficial (obligatorio)</label>
+            <div class="color-preview-wrap">
+              <span class="color-muestra" id="muestra-color-ruta" style="background:#4C67A7" aria-hidden="true"></span>
+              <select id="campo-ruta-color" class="campo-select" required aria-invalid="false">
+                <option value="#4C67A7">Azul (#4C67A7)</option>
+                <option value="#16B7CB">Cian (#16B7CB)</option>
+                <option value="#F49935">Naranja (#F49935)</option>
+                <option value="#EC6B83">Rosa (#EC6B83)</option>
+                <option value="#ADCC54">Oliva (#ADCC54)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label" for="campo-ruta-sector">Sector para catálogo (obligatorio)</label>
+            <select id="campo-ruta-sector" class="campo-select" required aria-invalid="false">
+              <option value="San Antonio">San Antonio</option>
+              <option value="Barrancas">Barrancas</option>
+              <option value="Llolleo">Llolleo</option>
+              <option value="Lo Gallardo">Lo Gallardo</option>
+              <option value="Leyda">Leyda</option>
+              <option value="Cuncumén">Cuncumén</option>
+              <option value="Pelancura">Pelancura</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-ruta-resumen">Resumen del recorrido</label>
+          <textarea id="campo-ruta-resumen" class="campo-textarea" rows="2" maxlength="500" placeholder="Descripción breve de los hitos que conecta el circuito" aria-invalid="false"></textarea>
+        </div>
+
+        <div class="dlg-grid-2">
+          <div class="campo-grupo">
+            <label class="campo-label" for="campo-ruta-sello">Nombre del sello del Pasaporte</label>
+            <input type="text" id="campo-ruta-sello" class="campo-input" maxlength="80" placeholder="Ej. Vigía del Litoral" aria-invalid="false" />
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label" for="campo-ruta-aviso">Aviso especial (opcional)</label>
+            <input type="text" id="campo-ruta-aviso" class="campo-input" maxlength="240" placeholder="Ej. Sector con poca señal móvil" aria-invalid="false" />
+          </div>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-ruta-como-llegar">Cómo llegar (una indicación por línea)</label>
+          <textarea id="campo-ruta-como-llegar" class="campo-textarea" rows="3" placeholder="Desde San Antonio centro: locomoción colectiva...&#10;En vehículo: acceso por Ruta 78..." aria-invalid="false"></textarea>
+        </div>
+      </div>
+      <div class="dlg-footer">
+        <button type="button" class="btn" id="btn-cancelar-dlg-ruta">Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="btn-guardar-dlg-ruta">Crear ruta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialogo nativo: Editar parada de ruta nueva -->
+  <dialog id="dlg-parada" class="dlg-editor" closedby="any" aria-labelledby="dlg-parada-titulo">
+    <div class="dlg-head">
+      <h1 id="dlg-parada-titulo">Editar parada</h1>
+      <button type="button" class="btn btn-chico" id="btn-cerrar-dlg-parada" aria-label="Cerrar diálogo">Cerrar</button>
+    </div>
+    <form id="form-parada" class="dlg-form" novalidate>
+      <div class="dlg-body">
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-parada-nombre">Nombre de la parada (obligatorio)</label>
+          <input type="text" id="campo-parada-nombre" class="campo-input" required maxlength="100" placeholder="Ej. Mirador Punta Panul" aria-invalid="false" autofocus />
+          <span class="campo-error" id="err-parada-nombre" hidden>Ingresa un nombre para la parada.</span>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-parada-resumen">Resumen breve</label>
+          <textarea id="campo-parada-resumen" class="campo-textarea" rows="2" maxlength="320" placeholder="Síntesis de una o dos líneas para la ficha de parada" aria-invalid="false"></textarea>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-parada-relato">Relato audioguía</label>
+          <textarea id="campo-parada-relato" class="campo-textarea" rows="4" placeholder="Texto completo del relato para lectura o transcripción" aria-invalid="false"></textarea>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-label" for="campo-parada-audio">Archivo de audio (opcional · vacío guarda null)</label>
+          <input type="text" id="campo-parada-audio" class="campo-input" maxlength="180" placeholder="Ej. audios/mi_ruta/1. Parada.mp3" aria-invalid="false" />
+          <span class="campo-error" id="err-parada-audio" hidden>Usa una ruta relativa válida dentro de audios/ (sin .. ni protocolos externos).</span>
+        </div>
+      </div>
+      <div class="dlg-footer">
+        <button type="button" class="btn" id="btn-cancelar-dlg-parada">Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="btn-guardar-dlg-parada">Guardar parada</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialogo nativo: Confirmacion explicita de acciones destructivas -->
+  <dialog id="dlg-confirmar" class="dlg-editor dlg-chico" closedby="any" aria-labelledby="dlg-confirmar-titulo">
+    <div class="dlg-head">
+      <h1 id="dlg-confirmar-titulo">Confirmar acción</h1>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-confirmar-txt" id="dlg-confirmar-mensaje"></p>
+    </div>
+    <div class="dlg-footer">
+      <button type="button" class="btn" id="btn-confirmar-cancelar" autofocus>Cancelar</button>
+      <button type="button" class="btn btn-peligro" id="btn-confirmar-aceptar">Confirmar</button>
+    </div>
+  </dialog>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="rutas_datos.js"></script>
   <script>
@@ -598,13 +994,20 @@
     ];
     const VELOCIDAD_M_MIN = 75; // ~4,5 km/h paso peatonal
     const TOLERANCIA_DP_M = 8;
+    const STORAGE_KEY_BORRADOR = "turismo_san_antonio_editor_borrador_v1";
 
-    const ENCABEZADO_EXPORT = [
-      "// Datos oficiales de las 5 Rutas Audioguiadas de San Antonio (temporada 2026-2027).",
-      "// Para conectar audios reales, coloca los archivos .mp3 en web/audios/<ruta>/ o actualiza el campo 'audio'.",
-      "// Nota de veracidad (Temperatura 0.0): las coordenadas lat/lng son referenciales y deben validarse en terreno.",
-      "window.RUTAS_SAN_ANTONIO = "
-    ].join("\n");
+    // Lista blanca estricta de colores oficiales (Turismo San Antonio 2026-2027)
+    const COLORES_OFICIALES = {
+      "#4C67A7": { texto: "#FEFEFE", nombre: "Azul" },
+      "#16B7CB": { texto: "#111827", nombre: "Cian" },
+      "#F49935": { texto: "#111827", nombre: "Naranja" },
+      "#EC6B83": { texto: "#111827", nombre: "Rosa" },
+      "#ADCC54": { texto: "#111827", nombre: "Oliva" }
+    };
+    const SECTORES_OFICIALES = new Set([
+      "San Antonio", "Barrancas", "Llolleo", "Lo Gallardo",
+      "Leyda", "Cuncumén", "Pelancura", "Otro"
+    ]);
 
     const esc = (str) => String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -616,12 +1019,13 @@
     const clonar = (obj) => JSON.parse(JSON.stringify(obj));
     const red5 = (n) => Math.round(Number(n) * 100000) / 100000;
 
-    // Respaldo inmutable para garantizar preservacion 100% de audios, relatos y metadatos al exportar
+    // Respaldo inmutable para garantizar preservacion 100% de audios, relatos y metadatos originales
     const RUTAS_INMUTABLES = Array.isArray(window.RUTAS_SAN_ANTONIO) ? clonar(window.RUTAS_SAN_ANTONIO) : [];
-    const rutasTrabajo = clonar(RUTAS_INMUTABLES);
+    const RUTAS_INMUTABLES_MAP = new Map(RUTAS_INMUTABLES.map(r => [r.id, r]));
+    let rutasTrabajo = [];
 
     const estado = {
-      rutaId: rutasTrabajo[0] ? rutasTrabajo[0].id : "",
+      rutaId: "",
       modo: "osrm", // "osrm" | "libre" (sincronizado con modoPorRuta[rutaId])
       modoPorRuta: {},
       editadaPorRuta: {},
@@ -629,36 +1033,16 @@
       waypointsPorRuta: {},
       historialPorRuta: {},
       siguienteWpId: 1,
-      calculando: false
+      calculando: false,
+      tieneBorradorLocal: false,
+      pendienteDescarga: false,
+      modoAgregarParada: false,
+      dialogoRutaModo: "crear", // "crear" | "editar"
+      paradaEditandoIdx: -1
     };
 
     let solicitudOsrmSeq = 0;
-
-    rutasTrabajo.forEach(r => {
-      const wpsMap = {};
-      const hist = [];
-      if (r.puntos_paso && typeof r.puntos_paso === "object") {
-        Object.keys(r.puntos_paso).forEach(legKey => {
-          const legIdx = Number(legKey);
-          const arr = r.puntos_paso[legKey];
-          if (!Number.isInteger(legIdx) || !Array.isArray(arr)) return;
-          wpsMap[legIdx] = [];
-          arr.forEach(par => {
-            if (!Array.isArray(par) || par.length < 2) return;
-            const wp = { id: estado.siguienteWpId++, lat: red5(par[0]), lng: red5(par[1]) };
-            wpsMap[legIdx].push(wp);
-            hist.push({ legIdx, id: wp.id });
-          });
-        });
-      }
-      estado.waypointsPorRuta[r.id] = wpsMap;
-      estado.historialPorRuta[r.id] = hist;
-      estado.modoPorRuta[r.id] = r.trazado_manual === true ? "libre" : "osrm";
-      estado.editadaPorRuta[r.id] = false;
-    });
-    if (estado.rutaId) {
-      estado.modo = estado.modoPorRuta[estado.rutaId] || "osrm";
-    }
+    let accionConfirmacionPendiente = null;
 
     let mapa = null;
     let capaBase = null;
@@ -667,8 +1051,21 @@
     let tipoCapaActual = "calles";
     let erroresOsm = 0;
 
+    function esRutaNueva(rutaId) {
+      return Boolean(rutaId) && !RUTAS_INMUTABLES_MAP.has(rutaId);
+    }
+
     function obtenerRuta() {
       return rutasTrabajo.find(r => r.id === estado.rutaId) || rutasTrabajo[0];
+    }
+
+    function tienePuntosPasoObj(puntosPaso) {
+      if (!puntosPaso || typeof puntosPaso !== "object") return false;
+      return Object.values(puntosPaso).some(arr => Array.isArray(arr) && arr.length > 0);
+    }
+
+    function tieneWaypointsEnEstado(rutaId) {
+      return tienePuntosPasoObj(estado.waypointsPorRuta[rutaId]);
     }
 
     function haversineM(lat1, lng1, lat2, lng2) {
@@ -699,6 +1096,34 @@
       return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
     }
 
+    function generarSlugUnico(nombre) {
+      const base = String(nombre || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "ruta_nueva";
+      const existentes = new Set(rutasTrabajo.map(r => r.id));
+      if (!existentes.has(base)) return base;
+      let n = 2;
+      while (existentes.has(`${base}_${n}`)) n += 1;
+      return `${base}_${n}`;
+    }
+
+    function validarRutaAudio(texto) {
+      const limpio = String(texto || "").trim();
+      if (!limpio) return { ok: true, valor: null };
+      if (
+        limpio.includes("..") ||
+        limpio.includes("\\") ||
+        /[<>"']/.test(limpio) ||
+        /^(?:https?:|javascript:|data:|file:|\/)/i.test(limpio)
+      ) {
+        return { ok: false, valor: null };
+      }
+      return { ok: true, valor: limpio };
+    }
+
     function serializarPuntosPaso(rutaId) {
       const wpsMap = estado.waypointsPorRuta[rutaId] || {};
       const salida = {};
@@ -712,6 +1137,207 @@
           }
         });
       return salida;
+    }
+
+    function cargarWaypointsDesdeRuta(ruta) {
+      const wpsMap = {};
+      const hist = [];
+      if (ruta.puntos_paso && typeof ruta.puntos_paso === "object") {
+        Object.keys(ruta.puntos_paso)
+          .map(Number)
+          .filter(Number.isInteger)
+          .sort((a, b) => a - b)
+          .forEach(legIdx => {
+            const arr = ruta.puntos_paso[String(legIdx)];
+            if (!Array.isArray(arr)) return;
+            wpsMap[legIdx] = [];
+            arr.forEach(par => {
+              if (!Array.isArray(par) || par.length < 2) return;
+              const lat = Number(par[0]);
+              const lng = Number(par[1]);
+              if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+              const wp = { id: estado.siguienteWpId++, lat: red5(lat), lng: red5(lng) };
+              wpsMap[legIdx].push(wp);
+              hist.push({ legIdx, id: wp.id });
+            });
+          });
+      }
+      estado.waypointsPorRuta[ruta.id] = wpsMap;
+      estado.historialPorRuta[ruta.id] = hist;
+    }
+
+    function actualizarIndicadorBorrador() {
+      const panel = document.getElementById("panel-borrador");
+      const txt = document.getElementById("indicador-borrador-txt");
+      const btnRestaurar = document.getElementById("btn-restaurar-datos");
+      if (!panel || !txt || !btnRestaurar) return;
+
+      if (estado.tieneBorradorLocal) {
+        panel.classList.toggle("pendiente", estado.pendienteDescarga);
+        txt.textContent = estado.pendienteDescarga
+          ? "Borrador guardado en navegador · Pendiente descargar rutas_datos.js"
+          : "Borrador guardado en navegador · Archivo descargado";
+        btnRestaurar.disabled = false;
+      } else {
+        panel.classList.remove("pendiente");
+        txt.textContent = "Sin cambios locales · Base cargada desde rutas_datos.js";
+        btnRestaurar.disabled = true;
+      }
+    }
+
+    function guardarBorradorLocal(marcarPendiente = true) {
+      try {
+        const rutasSerializadas = rutasTrabajo.map(r => {
+          const copia = clonar(r);
+          copia.puntos_paso = serializarPuntosPaso(r.id);
+          return copia;
+        });
+        const payload = {
+          version: 1,
+          guardado_en: new Date().toISOString(),
+          rutaId: estado.rutaId,
+          modoPorRuta: clonar(estado.modoPorRuta),
+          editadaPorRuta: clonar(estado.editadaPorRuta),
+          rutas: rutasSerializadas
+        };
+        window.localStorage.setItem(STORAGE_KEY_BORRADOR, JSON.stringify(payload));
+        estado.tieneBorradorLocal = true;
+        if (marcarPendiente) {
+          estado.pendienteDescarga = true;
+        }
+        actualizarIndicadorBorrador();
+      } catch {
+        mostrarEstado("No se pudo guardar el borrador en este navegador (espacio o modo privado). Descarga rutas_datos.js para respaldar.", "alerta");
+      }
+    }
+
+    function inicializarDesdeBase() {
+      rutasTrabajo = clonar(RUTAS_INMUTABLES);
+      estado.modoPorRuta = {};
+      estado.editadaPorRuta = {};
+      estado.waypointsPorRuta = {};
+      estado.historialPorRuta = {};
+      estado.siguienteWpId = 1;
+      estado.tieneBorradorLocal = false;
+      estado.pendienteDescarga = false;
+      estado.modoAgregarParada = false;
+
+      rutasTrabajo.forEach(r => {
+        cargarWaypointsDesdeRuta(r);
+        // Modo inicial inteligente: si ya tiene trazado_manual o puntos_paso no vacio, abrir en Trazo libre
+        const esManual = r.trazado_manual === true || tienePuntosPasoObj(r.puntos_paso);
+        estado.modoPorRuta[r.id] = esManual ? "libre" : "osrm";
+        estado.editadaPorRuta[r.id] = false;
+      });
+
+      estado.rutaId = rutasTrabajo[0] ? rutasTrabajo[0].id : "";
+      estado.modo = estado.modoPorRuta[estado.rutaId] || "osrm";
+    }
+
+    function intentarRestaurarBorradorLocal() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY_BORRADOR);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.rutas) || data.rutas.length === 0) return false;
+
+        const rutasPorId = new Map();
+        data.rutas.forEach(r => {
+          if (r && typeof r.id === "string" && Array.isArray(r.paradas) && r.paradas.length >= 2) {
+            rutasPorId.set(r.id, r);
+          }
+        });
+        if (rutasPorId.size === 0) return false;
+
+        // Reconstruir: primero todas las originales (protegiendo audios/relatos/desvio_opcional), luego rutas nuevas
+        const restauradas = [];
+        RUTAS_INMUTABLES.forEach(orig => {
+          const borrador = rutasPorId.get(orig.id);
+          const copia = clonar(orig);
+          if (borrador) {
+            copia.paradas = orig.paradas.map((pOrig, pIdx) => {
+              const pCopia = clonar(pOrig);
+              const pBorr = borrador.paradas[pIdx];
+              if (pBorr && Number.isFinite(Number(pBorr.lat)) && Number.isFinite(Number(pBorr.lng))) {
+                pCopia.lat = red5(pBorr.lat);
+                pCopia.lng = red5(pBorr.lng);
+              }
+              return pCopia;
+            });
+            if (orig.desvio_opcional && borrador.desvio_opcional) {
+              const dLat = Number(borrador.desvio_opcional.lat);
+              const dLng = Number(borrador.desvio_opcional.lng);
+              if (Number.isFinite(dLat) && Number.isFinite(dLng)) {
+                copia.desvio_opcional.lat = red5(dLat);
+                copia.desvio_opcional.lng = red5(dLng);
+              }
+            }
+            if (Array.isArray(borrador.trazado) && borrador.trazado.length >= 2) {
+              copia.trazado = borrador.trazado;
+            }
+            if (Number.isFinite(Number(borrador.distancia_metros))) copia.distancia_metros = Number(borrador.distancia_metros);
+            if (Number.isFinite(Number(borrador.duracion_min))) copia.duracion_min = Number(borrador.duracion_min);
+            if (typeof borrador.distancia_est === "string") copia.distancia_est = borrador.distancia_est;
+            if (typeof borrador.duracion_est === "string") copia.duracion_est = borrador.duracion_est;
+            if (borrador.trazado_manual === true) copia.trazado_manual = true;
+            if (borrador.puntos_paso && typeof borrador.puntos_paso === "object") {
+              copia.puntos_paso = clonar(borrador.puntos_paso);
+            }
+          }
+          restauradas.push(copia);
+        });
+
+        data.rutas.forEach(r => {
+          if (!r || typeof r.id !== "string" || RUTAS_INMUTABLES_MAP.has(r.id)) return;
+          if (!Array.isArray(r.paradas) || r.paradas.length < 2) return;
+          const colorValido = COLORES_OFICIALES[r.color] ? r.color : "#4C67A7";
+          const sectorValido = SECTORES_OFICIALES.has(r.sector_catalogo) ? r.sector_catalogo : "San Antonio";
+          const nueva = clonar(r);
+          nueva.color = colorValido;
+          nueva.color_texto = COLORES_OFICIALES[colorValido].texto;
+          nueva.sector_catalogo = sectorValido;
+          nueva.paradas = r.paradas.map((p, idx) => ({
+            orden: idx + 1,
+            nombre: String(p.nombre || `Parada ${idx + 1}`),
+            lat: red5(Number(p.lat)),
+            lng: red5(Number(p.lng)),
+            audio: validarRutaAudio(p.audio).valor,
+            resumen: String(p.resumen || ""),
+            relato: String(p.relato || "")
+          }));
+          restauradas.push(nueva);
+        });
+
+        rutasTrabajo = restauradas;
+        estado.modoPorRuta = {};
+        estado.editadaPorRuta = {};
+        estado.waypointsPorRuta = {};
+        estado.historialPorRuta = {};
+        estado.siguienteWpId = 1;
+
+        rutasTrabajo.forEach(r => {
+          cargarWaypointsDesdeRuta(r);
+          const modoGuardado = data.modoPorRuta && data.modoPorRuta[r.id];
+          if (modoGuardado === "libre" || modoGuardado === "osrm") {
+            estado.modoPorRuta[r.id] = modoGuardado;
+          } else {
+            const esManual = r.trazado_manual === true || tienePuntosPasoObj(r.puntos_paso) || esRutaNueva(r.id);
+            estado.modoPorRuta[r.id] = esManual ? "libre" : "osrm";
+          }
+          estado.editadaPorRuta[r.id] = Boolean(data.editadaPorRuta && data.editadaPorRuta[r.id]) || esRutaNueva(r.id);
+        });
+
+        const idGuardado = typeof data.rutaId === "string" && rutasTrabajo.some(r => r.id === data.rutaId)
+          ? data.rutaId
+          : (rutasTrabajo[0] ? rutasTrabajo[0].id : "");
+        estado.rutaId = idGuardado;
+        estado.modo = estado.modoPorRuta[estado.rutaId] || "osrm";
+        estado.tieneBorradorLocal = true;
+        estado.pendienteDescarga = true;
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     function sincronizarBotonesModo() {
@@ -780,6 +1406,134 @@
       return rec(pts);
     }
 
+    function muestrearIntermediosUniforme(seg, cantidad) {
+      if (seg.length <= 2 || cantidad <= 0) return [];
+      const acum = [0];
+      for (let i = 1; i < seg.length; i += 1) {
+        acum.push(acum[i - 1] + haversineM(seg[i - 1][0], seg[i - 1][1], seg[i][0], seg[i][1]));
+      }
+      const total = acum[acum.length - 1];
+      if (total < 15) return [];
+      const elegidos = [];
+      for (let k = 1; k <= cantidad; k += 1) {
+        const objetivo = (total * k) / (cantidad + 1);
+        let mejorIdx = 1;
+        let mejorDif = Infinity;
+        for (let i = 1; i < seg.length - 1; i += 1) {
+          const dif = Math.abs(acum[i] - objetivo);
+          if (dif < mejorDif) {
+            mejorDif = dif;
+            mejorIdx = i;
+          }
+        }
+        const cand = [red5(seg[mejorIdx][0]), red5(seg[mejorIdx][1])];
+        if (!elegidos.length || haversineM(elegidos[elegidos.length - 1][0], elegidos[elegidos.length - 1][1], cand[0], cand[1]) > 8) {
+          elegidos.push(cand);
+        }
+      }
+      return elegidos;
+    }
+
+    function simplificarTramoParaWaypoints(seg, minPts = 3, maxPts = 8) {
+      if (!Array.isArray(seg) || seg.length <= 2) return [];
+      const pIni = seg[0];
+      const pFin = seg[seg.length - 1];
+      const limpios = [pIni];
+      for (let i = 1; i < seg.length - 1; i += 1) {
+        const p = seg[i];
+        if (haversineM(p[0], p[1], pIni[0], pIni[1]) > 10 && haversineM(p[0], p[1], pFin[0], pFin[1]) > 10) {
+          limpios.push(p);
+        }
+      }
+      limpios.push(pFin);
+
+      const intermediosBrutos = limpios.slice(1, -1);
+      if (intermediosBrutos.length === 0) return [];
+      if (intermediosBrutos.length <= maxPts) {
+        return intermediosBrutos.map(p => [red5(p[0]), red5(p[1])]);
+      }
+
+      let ultimoSobreMax = null;
+      let primeroEnRangoMenor = null;
+      const tolerancias = [10, 14, 20, 28, 38, 52, 70, 95, 130, 180, 260];
+      for (const tol of tolerancias) {
+        const dp = simplificarDP(limpios, tol);
+        const inter = dp.slice(1, -1);
+        if (inter.length >= minPts && inter.length <= maxPts) {
+          return inter.map(p => [red5(p[0]), red5(p[1])]);
+        }
+        if (inter.length > maxPts) {
+          ultimoSobreMax = inter;
+        } else if (inter.length > 0 && !primeroEnRangoMenor) {
+          primeroEnRangoMenor = inter;
+        }
+      }
+
+      if (ultimoSobreMax && ultimoSobreMax.length > maxPts) {
+        return muestrearIntermediosUniforme([pIni, ...ultimoSobreMax, pFin], maxPts);
+      }
+      if (primeroEnRangoMenor && primeroEnRangoMenor.length >= 2) {
+        return primeroEnRangoMenor.map(p => [red5(p[0]), red5(p[1])]);
+      }
+      const objetivo = Math.min(maxPts, Math.max(minPts, Math.min(4, intermediosBrutos.length)));
+      return muestrearIntermediosUniforme(limpios, objetivo);
+    }
+
+    // Conversion sin perdida desde trazado OSRM a puntos amarillos editables (aprox. 3 a 8 por tramo)
+    function extraerWaypointsDesdeTrazado(ruta) {
+      if (!ruta || !Array.isArray(ruta.paradas) || ruta.paradas.length < 2) return 0;
+      const trazado = Array.isArray(ruta.trazado) ? ruta.trazado : [];
+      if (trazado.length <= ruta.paradas.length) return 0;
+
+      const nParadas = ruta.paradas.length;
+      const indices = new Array(nParadas).fill(0);
+      indices[0] = 0;
+      indices[nParadas - 1] = trazado.length - 1;
+
+      for (let k = 1; k < nParadas - 1; k += 1) {
+        const p = ruta.paradas[k];
+        const ini = indices[k - 1];
+        const fin = Math.max(ini, trazado.length - (nParadas - k));
+        let mejorIdx = ini;
+        let mejorDist = Infinity;
+        for (let i = ini; i <= fin; i += 1) {
+          const d = haversineM(p.lat, p.lng, trazado[i][0], trazado[i][1]);
+          if (d < mejorDist) {
+            mejorDist = d;
+            mejorIdx = i;
+          }
+        }
+        indices[k] = mejorIdx;
+      }
+
+      const wpsMap = {};
+      const hist = [];
+      let totalGenerados = 0;
+
+      for (let legIdx = 0; legIdx < nParadas - 1; legIdx += 1) {
+        const iA = indices[legIdx];
+        const iB = indices[legIdx + 1];
+        if (iB <= iA + 1) continue;
+        const seg = trazado.slice(iA, iB + 1);
+        const puntos = simplificarTramoParaWaypoints(seg, 3, 8);
+        if (puntos.length > 0) {
+          wpsMap[legIdx] = [];
+          puntos.forEach(par => {
+            const wp = { id: estado.siguienteWpId++, lat: red5(par[0]), lng: red5(par[1]) };
+            wpsMap[legIdx].push(wp);
+            hist.push({ legIdx, id: wp.id });
+            totalGenerados += 1;
+          });
+        }
+      }
+
+      if (totalGenerados > 0) {
+        estado.waypointsPorRuta[ruta.id] = wpsMap;
+        estado.historialPorRuta[ruta.id] = hist;
+      }
+      return totalGenerados;
+    }
+
     function limpiarCoords(pts) {
       const res = [];
       for (const p of pts) {
@@ -795,6 +1549,23 @@
       const box = document.getElementById("estado-editor");
       box.textContent = texto;
       box.className = "estado-caja" + (tipo ? ` ${tipo}` : "");
+    }
+
+    function actualizarAyudaMapa() {
+      const banner = document.getElementById("mapa-ayuda-top");
+      if (!banner) return;
+      if (estado.modoAgregarParada) {
+        banner.textContent = "Modo nueva parada: haz clic en el mapa para ubicar el pin o usa Ubicar en centro";
+      } else {
+        banner.textContent = "Clic en el mapa agrega punto de paso · Arrastra pines 1..N para reubicar paradas";
+      }
+    }
+
+    function establecerModoAgregarParada(activo) {
+      estado.modoAgregarParada = Boolean(activo);
+      const barra = document.getElementById("barra-agregar-parada");
+      if (barra) barra.hidden = !estado.modoAgregarParada;
+      actualizarAyudaMapa();
     }
 
     // Construye secuencia ordenada de nodos de control: [Parada 1, ...wps tramo 0, Parada 2, ...wps tramo 1, ...]
@@ -832,7 +1603,6 @@
         }
       }
 
-      // Determinar a que tramo (legIdx) y posicion interna corresponde el segmento elegido
       const nodoInicio = nodos[mejorSeg];
       let legIdx = 0;
       let posEnLeg = 0;
@@ -868,6 +1638,62 @@
       return false;
     }
 
+    function reajustarWaypointsAlEliminarParada(rutaId, idxEliminada, totalPrevio) {
+      const viejo = estado.waypointsPorRuta[rutaId] || {};
+      const nuevo = {};
+      const idsConservados = new Map();
+
+      if (idxEliminada === 0) {
+        for (let leg = 1; leg < totalPrevio - 1; leg += 1) {
+          if (Array.isArray(viejo[leg]) && viejo[leg].length) {
+            nuevo[leg - 1] = viejo[leg];
+            viejo[leg].forEach(w => idsConservados.set(w.id, leg - 1));
+          }
+        }
+      } else if (idxEliminada === totalPrevio - 1) {
+        for (let leg = 0; leg < totalPrevio - 2; leg += 1) {
+          if (Array.isArray(viejo[leg]) && viejo[leg].length) {
+            nuevo[leg] = viejo[leg];
+            viejo[leg].forEach(w => idsConservados.set(w.id, leg));
+          }
+        }
+      } else {
+        for (let leg = 0; leg < totalPrevio - 1; leg += 1) {
+          const arr = Array.isArray(viejo[leg]) ? viejo[leg] : [];
+          if (!arr.length) continue;
+          const dest = leg < idxEliminada ? leg : leg - 1;
+          if (!nuevo[dest]) nuevo[dest] = [];
+          nuevo[dest].push(...arr);
+          arr.forEach(w => idsConservados.set(w.id, dest));
+        }
+      }
+
+      estado.waypointsPorRuta[rutaId] = nuevo;
+      estado.historialPorRuta[rutaId] = (estado.historialPorRuta[rutaId] || [])
+        .filter(h => idsConservados.has(h.id))
+        .map(h => ({ legIdx: idsConservados.get(h.id), id: h.id }));
+    }
+
+    function agregarParadaEnCoordenadas(lat, lng) {
+      const ruta = obtenerRuta();
+      if (!ruta || !esRutaNueva(ruta.id)) return;
+      const nuevoOrden = ruta.paradas.length + 1;
+      ruta.paradas.push({
+        orden: nuevoOrden,
+        nombre: `Parada ${nuevoOrden}`,
+        lat: red5(lat),
+        lng: red5(lng),
+        audio: null,
+        resumen: "",
+        relato: ""
+      });
+      establecerModoAgregarParada(false);
+      estado.editadaPorRuta[ruta.id] = true;
+      poblarSelectorRutas();
+      recalcularTrazadoActual();
+      mostrarEstado(`Parada ${nuevoOrden} agregada. Puedes arrastrarla o editar su texto y audio.`, "ok");
+    }
+
     async function consultarOSRMPar(a, b) {
       const coords = `${a[1].toFixed(6)},${a[0].toFixed(6)};${b[1].toFixed(6)},${b[0].toFixed(6)}`;
       for (const base of OSRM_ENDPOINTS) {
@@ -901,17 +1727,21 @@
       if (nodos.length < 2) return;
 
       const modoRuta = estado.modoPorRuta[ruta.id] || estado.modo;
-      // Invalidar cualquier calculo OSRM previo en vuelo para evitar sobreescrituras tardias
       const miSeq = ++solicitudOsrmSeq;
 
       if (modoRuta === "libre") {
         estado.calculando = false;
         document.getElementById("btn-recalcular").disabled = false;
         aplicarTrazoLibreSincrono(ruta);
+        guardarBorradorLocal();
         mostrarEstado(`Trazo libre actualizado (${ruta.trazado.length} puntos · ${formatearDist(ruta.distancia_metros)} · ${ruta.duracion_min} min).`, "ok");
         renderEditor(false);
         return;
       }
+
+      // Guardar inmediatamente cambios de pines/puntos de paso antes de consultar OSRM
+      ruta.puntos_paso = serializarPuntosPaso(ruta.id);
+      guardarBorradorLocal();
 
       estado.calculando = true;
       document.getElementById("btn-recalcular").disabled = true;
@@ -964,6 +1794,7 @@
 
       estado.calculando = false;
       document.getElementById("btn-recalcular").disabled = false;
+      guardarBorradorLocal();
 
       if (tramosFallback === 0) {
         mostrarEstado(`Trazado OSRM actualizado (${tramosOk} tramos · ${limpios.length} pts · ${formatearDist(distFinal)}).`, "ok");
@@ -1040,6 +1871,10 @@
       capaPines = L.layerGroup().addTo(mapa);
 
       mapa.on("click", (ev) => {
+        if (estado.modoAgregarParada) {
+          agregarParadaEnCoordenadas(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
         insertarWaypointEnMapa(ev.latlng.lat, ev.latlng.lng);
       });
 
@@ -1145,6 +1980,7 @@
           desvio.lat = red5(pos.lat);
           desvio.lng = red5(pos.lng);
           estado.editadaPorRuta[ruta.id] = true;
+          guardarBorradorLocal();
           mostrarEstado(`Desvío 3b reubicado en ${desvio.lat.toFixed(5)}, ${desvio.lng.toFixed(5)}.`, "ok");
           renderEditor(false);
         });
@@ -1184,6 +2020,19 @@
       }
     }
 
+    function poblarSelectorRutas() {
+      const selectorRuta = document.getElementById("selector-ruta");
+      selectorRuta.innerHTML = "";
+      rutasTrabajo.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r.id;
+        const marcaNueva = esRutaNueva(r.id) ? " · Nueva" : "";
+        opt.textContent = `${r.nombre} (${r.paradas.length} paradas${marcaNueva})`;
+        selectorRuta.appendChild(opt);
+      });
+      selectorRuta.value = estado.rutaId;
+    }
+
     function renderPanel(ruta) {
       const trazado = Array.isArray(ruta.trazado) ? ruta.trazado : [];
       const distM = ruta.distancia_metros || Math.round(distanciaPolilineaM(trazado));
@@ -1196,23 +2045,52 @@
       const hist = estado.historialPorRuta[ruta.id] || [];
       document.getElementById("btn-deshacer").disabled = hist.length === 0;
 
+      const nueva = esRutaNueva(ruta.id);
+      document.getElementById("acciones-ruta-nueva").hidden = !nueva;
+      document.getElementById("btn-agregar-parada").hidden = !nueva;
+      if (!nueva && estado.modoAgregarParada) {
+        establecerModoAgregarParada(false);
+      }
+
       document.getElementById("titulo-paradas-edit").textContent = `Paradas de ${ruta.nombre} (${ruta.paradas.length})`;
       const cont = document.getElementById("lista-paradas-edit");
       const itemsHtml = [];
       const desvio = ruta.desvio_opcional;
+      const puedeEliminarParada = ruta.paradas.length > 2;
+
       ruta.paradas.forEach((p, idx) => {
-        itemsHtml.push(`
-          <button type="button" class="parada-item" data-idx="${idx}">
-            <span class="parada-num" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.orden}</span>
-            <span class="parada-datos">
-              <span class="parada-nombre" style="display:block;text-align:left;">${esc(p.nombre)}</span>
-              <span class="parada-coords" style="display:block;text-align:left;">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</span>
-            </span>
-          </button>
-        `);
+        if (nueva) {
+          const audioTxt = p.audio ? `Audio: ${p.audio}` : "Sin audio (null)";
+          itemsHtml.push(`
+            <div class="parada-fila">
+              <button type="button" class="parada-item" data-accion="centrar-parada" data-idx="${idx}">
+                <span class="parada-num" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.orden}</span>
+                <span class="parada-datos">
+                  <span class="parada-nombre" style="display:block;text-align:left;">${esc(p.nombre)}</span>
+                  <span class="parada-coords" style="display:block;text-align:left;">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · ${esc(audioTxt)}</span>
+                </span>
+              </button>
+              <div class="parada-acciones">
+                <button type="button" class="btn btn-chico" data-accion="editar-parada" data-idx="${idx}" aria-label="Editar parada ${p.orden}">Editar</button>
+                <button type="button" class="btn btn-chico btn-peligro" data-accion="eliminar-parada" data-idx="${idx}" aria-label="Eliminar parada ${p.orden}" ${puedeEliminarParada ? "" : 'disabled title="Una ruta requiere al menos 2 paradas"'}>Eliminar</button>
+              </div>
+            </div>
+          `);
+        } else {
+          itemsHtml.push(`
+            <button type="button" class="parada-item" data-accion="centrar-parada" data-idx="${idx}">
+              <span class="parada-num" style="background:${esc(ruta.color)};color:${esc(ruta.color_texto)}">${p.orden}</span>
+              <span class="parada-datos">
+                <span class="parada-nombre" style="display:block;text-align:left;">${esc(p.nombre)}</span>
+                <span class="parada-coords" style="display:block;text-align:left;">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</span>
+              </span>
+            </button>
+          `);
+        }
+
         if (desvio && desvio.despues_de_parada === p.orden && Number.isFinite(desvio.lat) && Number.isFinite(desvio.lng)) {
           itemsHtml.push(`
-            <button type="button" class="parada-item" data-desvio="1" style="border-style:dashed;">
+            <button type="button" class="parada-item" data-accion="centrar-desvio" data-desvio="1" style="border-style:dashed;">
               <span class="parada-num" style="background:#FEFEFE;color:#111827;border:2px dashed #111827;">3b</span>
               <span class="parada-datos">
                 <span class="parada-nombre" style="display:block;text-align:left;">${esc(desvio.nombre)}</span>
@@ -1223,6 +2101,7 @@
         }
       });
       cont.innerHTML = itemsHtml.join("");
+      actualizarIndicadorBorrador();
     }
 
     function renderEditor(ajustarVista = false) {
@@ -1232,11 +2111,11 @@
       renderMapa(ruta, ajustarVista);
     }
 
-    // Construye el archivo final preservando 100% de textos, audios (.mp3 / null) y propiedades originales
+    // Construye el archivo final preservando 100% de textos, audios (.mp3 / null), desvio_opcional y propiedades originales
     function generarContenidoRutasDatosJS() {
-      const salida = RUTAS_INMUTABLES.map((orig, idx) => {
+      const salidaOriginales = RUTAS_INMUTABLES.map((orig) => {
         const copia = clonar(orig);
-        const editada = rutasTrabajo[idx];
+        const editada = rutasTrabajo.find(r => r.id === orig.id) || orig;
         const modoRuta = estado.modoPorRuta[editada.id] || "osrm";
         const fueEditada = Boolean(estado.editadaPorRuta[editada.id]);
         const puntosPaso = serializarPuntosPaso(editada.id);
@@ -1244,8 +2123,10 @@
 
         copia.paradas = orig.paradas.map((pOrig, pIdx) => {
           const pCopia = clonar(pOrig);
-          pCopia.lat = red5(editada.paradas[pIdx].lat);
-          pCopia.lng = red5(editada.paradas[pIdx].lng);
+          if (editada.paradas[pIdx]) {
+            pCopia.lat = red5(editada.paradas[pIdx].lat);
+            pCopia.lng = red5(editada.paradas[pIdx].lng);
+          }
           return pCopia;
         });
 
@@ -1258,7 +2139,6 @@
           copia.desvio_opcional = dCopia;
         }
 
-        // En modo Trazo libre, garantizar siempre que trazado = secuencia exacta paradas + puntos amarillos
         if (modoRuta === "libre" && (fueEditada || tienePuntosPaso || editada.trazado_manual === true)) {
           aplicarTrazoLibreSincrono(editada);
         }
@@ -1284,12 +2164,71 @@
         return copia;
       });
 
+      const salidaNuevas = rutasTrabajo
+        .filter(r => esRutaNueva(r.id))
+        .map(r => {
+          const modoRuta = estado.modoPorRuta[r.id] || "libre";
+          if (modoRuta === "libre" || !Array.isArray(r.trazado) || r.trazado.length < 2) {
+            aplicarTrazoLibreSincrono(r);
+          }
+          const puntosPaso = serializarPuntosPaso(r.id);
+          const trazadoLimpio = limpiarCoords(
+            Array.isArray(r.trazado) && r.trazado.length >= 2
+              ? r.trazado
+              : r.paradas.map(p => [p.lat, p.lng])
+          );
+          const distM = Math.round(distanciaPolilineaM(trazadoLimpio));
+          const durMin = Math.max(1, Math.round(distM / VELOCIDAD_M_MIN));
+          const colorValido = COLORES_OFICIALES[r.color] ? r.color : "#4C67A7";
+          const sectorValido = SECTORES_OFICIALES.has(r.sector_catalogo) ? r.sector_catalogo : "San Antonio";
+
+          return {
+            id: r.id,
+            nombre: String(r.nombre || ""),
+            subtitulo: String(r.subtitulo || ""),
+            color: colorValido,
+            color_texto: COLORES_OFICIALES[colorValido].texto,
+            sector_catalogo: sectorValido,
+            alianza: String(r.alianza || "Herencia costera y memoria del litoral"),
+            duracion_est: `${durMin} min`,
+            distancia_est: formatearDistEst(distM),
+            dificultad: String(r.dificultad || ""),
+            como_llegar: Array.isArray(r.como_llegar) ? r.como_llegar.map(String) : [],
+            aviso_especial: String(r.aviso_especial || ""),
+            resumen: String(r.resumen || ""),
+            url_drive_oficial: String(r.url_drive_oficial || ""),
+            sello_nombre: String(r.sello_nombre || ""),
+            paradas: r.paradas.map((p, idx) => ({
+              orden: idx + 1,
+              nombre: String(p.nombre || `Parada ${idx + 1}`),
+              lat: red5(p.lat),
+              lng: red5(p.lng),
+              audio: validarRutaAudio(p.audio).valor,
+              resumen: String(p.resumen || ""),
+              relato: String(p.relato || "")
+            })),
+            distancia_metros: distM,
+            duracion_min: durMin,
+            trazado: trazadoLimpio,
+            trazado_manual: true,
+            puntos_paso: puntosPaso
+          };
+        });
+
+      const salida = salidaOriginales.concat(salidaNuevas);
+      const encabezado = [
+        `// Datos oficiales de las ${salida.length} Rutas Audioguiadas de San Antonio (temporada 2026-2027).`,
+        "// Para conectar audios reales, coloca los archivos .mp3 en web/audios/<ruta>/ o actualiza el campo 'audio'.",
+        "// Nota de veracidad (Temperatura 0.0): las coordenadas lat/lng son referenciales y deben validarse en terreno.",
+        "window.RUTAS_SAN_ANTONIO = "
+      ].join("\n");
+
       let jsonTxt = JSON.stringify(salida, null, 2);
       jsonTxt = jsonTxt.replace(
         /\[\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\s*\]/g,
         "[$1, $2]"
       );
-      return `${ENCABEZADO_EXPORT}${jsonTxt};\n`;
+      return `${encabezado}${jsonTxt};\n`;
     }
 
     function descargarRutasDatosJS() {
@@ -1303,25 +2242,130 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      if (estado.tieneBorradorLocal) {
+        estado.pendienteDescarga = false;
+        actualizarIndicadorBorrador();
+      }
       mostrarEstado("Reemplaza web/rutas_datos.js con este archivo y recarga rutas.html (no ejecutes generar_trazados_rutas.py).", "ok");
+    }
+
+    // ================= DIALOGOS NATIVOS ACCESIBLES =================
+    const dlgRuta = document.getElementById("dlg-ruta");
+    const formRuta = document.getElementById("form-ruta");
+    const dlgParada = document.getElementById("dlg-parada");
+    const formParada = document.getElementById("form-parada");
+    const dlgConfirmar = document.getElementById("dlg-confirmar");
+
+    // Fallback de cierre al hacer clic en backdrop para navegadores sin closedby="any"
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const fueraDeDialogo = (ev, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+      };
+      [dlgRuta, dlgParada, dlgConfirmar].forEach(dlg => {
+        let presionoFuera = false;
+        dlg.addEventListener("pointerdown", (ev) => { presionoFuera = fueraDeDialogo(ev, dlg); });
+        dlg.addEventListener("pointerup", (ev) => { if (presionoFuera && fueraDeDialogo(ev, dlg)) dlg.close(); });
+      });
+    }
+
+    function marcarErrorCampo(input, errEl, visible) {
+      input.setAttribute("aria-invalid", visible ? "true" : "false");
+      if (visible) {
+        input.setAttribute("aria-describedby", errEl.id);
+        errEl.hidden = false;
+      } else {
+        input.removeAttribute("aria-describedby");
+        errEl.hidden = true;
+      }
+    }
+
+    function abrirConfirmacion(titulo, mensaje, textoAceptar, onAceptar) {
+      document.getElementById("dlg-confirmar-titulo").textContent = titulo;
+      document.getElementById("dlg-confirmar-mensaje").textContent = mensaje;
+      document.getElementById("btn-confirmar-aceptar").textContent = textoAceptar;
+      accionConfirmacionPendiente = onAceptar;
+      dlgConfirmar.showModal();
+    }
+
+    function abrirDialogoRuta(modo) {
+      estado.dialogoRutaModo = modo;
+      const titulo = document.getElementById("dlg-ruta-titulo");
+      const btnGuardar = document.getElementById("btn-guardar-dlg-ruta");
+      const inpNombre = document.getElementById("campo-ruta-nombre");
+      const errNombre = document.getElementById("err-ruta-nombre");
+      const inpSub = document.getElementById("campo-ruta-subtitulo");
+      const selColor = document.getElementById("campo-ruta-color");
+      const selSector = document.getElementById("campo-ruta-sector");
+      const inpRes = document.getElementById("campo-ruta-resumen");
+      const inpSello = document.getElementById("campo-ruta-sello");
+      const inpAviso = document.getElementById("campo-ruta-aviso");
+      const inpComo = document.getElementById("campo-ruta-como-llegar");
+
+      marcarErrorCampo(inpNombre, errNombre, false);
+
+      if (modo === "editar") {
+        const ruta = obtenerRuta();
+        if (!ruta || !esRutaNueva(ruta.id)) return;
+        titulo.textContent = "Editar datos de la ruta";
+        btnGuardar.textContent = "Guardar cambios";
+        inpNombre.value = ruta.nombre || "";
+        inpSub.value = ruta.subtitulo || "";
+        selColor.value = COLORES_OFICIALES[ruta.color] ? ruta.color : "#4C67A7";
+        selSector.value = SECTORES_OFICIALES.has(ruta.sector_catalogo) ? ruta.sector_catalogo : "San Antonio";
+        inpRes.value = ruta.resumen || "";
+        inpSello.value = ruta.sello_nombre || "";
+        inpAviso.value = ruta.aviso_especial || "";
+        inpComo.value = Array.isArray(ruta.como_llegar) ? ruta.como_llegar.join("\n") : "";
+      } else {
+        titulo.textContent = "Nueva ruta turística";
+        btnGuardar.textContent = "Crear ruta";
+        formRuta.reset();
+        selColor.value = "#4C67A7";
+        selSector.value = "San Antonio";
+      }
+
+      document.getElementById("muestra-color-ruta").style.background = selColor.value;
+      dlgRuta.showModal();
+      inpNombre.focus();
+    }
+
+    function abrirDialogoParada(idx) {
+      const ruta = obtenerRuta();
+      if (!ruta || !esRutaNueva(ruta.id) || !ruta.paradas[idx]) return;
+      const p = ruta.paradas[idx];
+      estado.paradaEditandoIdx = idx;
+
+      const inpNombre = document.getElementById("campo-parada-nombre");
+      const errNombre = document.getElementById("err-parada-nombre");
+      const inpAudio = document.getElementById("campo-parada-audio");
+      const errAudio = document.getElementById("err-parada-audio");
+      marcarErrorCampo(inpNombre, errNombre, false);
+      marcarErrorCampo(inpAudio, errAudio, false);
+
+      document.getElementById("dlg-parada-titulo").textContent = `Editar parada ${p.orden}`;
+      inpNombre.value = p.nombre || "";
+      document.getElementById("campo-parada-resumen").value = p.resumen || "";
+      document.getElementById("campo-parada-relato").value = p.relato || "";
+      inpAudio.value = p.audio || "";
+
+      dlgParada.showModal();
+      inpNombre.focus();
     }
 
     // ================= EVENTOS (CERO ONCLICK/ONCHANGE INLINE) =================
     const selectorRuta = document.getElementById("selector-ruta");
-    rutasTrabajo.forEach(r => {
-      const opt = document.createElement("option");
-      opt.value = r.id;
-      opt.textContent = `${r.nombre} (${r.paradas.length} paradas)`;
-      selectorRuta.appendChild(opt);
-    });
-    selectorRuta.value = estado.rutaId;
 
     selectorRuta.addEventListener("change", () => {
       solicitudOsrmSeq += 1;
       estado.calculando = false;
+      establecerModoAgregarParada(false);
       document.getElementById("btn-recalcular").disabled = false;
       estado.rutaId = selectorRuta.value;
       sincronizarBotonesModo();
+      if (estado.tieneBorradorLocal) {
+        guardarBorradorLocal(false);
+      }
       renderEditor(true);
       const ruta = obtenerRuta();
       const modoTxt = estado.modo === "libre" ? "Trazo libre" : "OSRM peatonal";
@@ -1331,15 +2375,33 @@
     document.querySelectorAll(".btn-modo").forEach(btn => {
       btn.addEventListener("click", () => {
         const ruta = obtenerRuta();
+        if (!ruta) return;
         const nuevoModo = btn.dataset.modo;
+        const modoPrevio = estado.modoPorRuta[ruta.id] || "osrm";
         solicitudOsrmSeq += 1;
         estado.calculando = false;
         document.getElementById("btn-recalcular").disabled = false;
         estado.modoPorRuta[ruta.id] = nuevoModo;
         sincronizarBotonesModo();
+
         if (nuevoModo === "libre") {
-          recalcularTrazadoActual();
+          // Conversion sin perdida desde OSRM cuando puntos_paso esta vacio y ya existe trazado con varios vertices
+          if (!tieneWaypointsEnEstado(ruta.id) && Array.isArray(ruta.trazado) && ruta.trazado.length > ruta.paradas.length) {
+            const generados = extraerWaypointsDesdeTrazado(ruta);
+            aplicarTrazoLibreSincrono(ruta);
+            guardarBorradorLocal();
+            mostrarEstado(
+              `Convertido a Trazo libre conservando el recorrido (${generados} puntos amarillos editables · ${formatearDist(ruta.distancia_metros)}).`,
+              "ok"
+            );
+            renderEditor(false);
+          } else {
+            recalcularTrazadoActual();
+          }
         } else {
+          if (modoPrevio !== nuevoModo) {
+            guardarBorradorLocal();
+          }
           mostrarEstado("Modo activo: pegar trazado a calles peatonales (OSRM). Usa Recalcular ruta si deseas reajustar a calles.", "");
         }
       });
@@ -1373,6 +2435,7 @@
       ruta.puntos_paso = {};
       ruta.trazado_manual = true;
       estado.editadaPorRuta[ruta.id] = true;
+      guardarBorradorLocal();
       mostrarEstado("Puntos de paso eliminados. Trazo directo entre paradas aplicado.", "alerta");
       renderEditor(false);
     });
@@ -1382,6 +2445,272 @@
     });
 
     document.getElementById("btn-descargar").addEventListener("click", descargarRutasDatosJS);
+
+    document.getElementById("btn-restaurar-datos").addEventListener("click", () => {
+      if (!estado.tieneBorradorLocal) return;
+      abrirConfirmacion(
+        "Restaurar desde rutas_datos.js",
+        "Se descartará el borrador guardado en este navegador (incluyendo cambios de trazado y rutas nuevas no descargadas) y se volverá al archivo rutas_datos.js actual.",
+        "Restaurar archivo base",
+        () => {
+          try { window.localStorage.removeItem(STORAGE_KEY_BORRADOR); } catch { /* noop */ }
+          solicitudOsrmSeq += 1;
+          estado.calculando = false;
+          document.getElementById("btn-recalcular").disabled = false;
+          inicializarDesdeBase();
+          poblarSelectorRutas();
+          sincronizarBotonesModo();
+          actualizarIndicadorBorrador();
+          renderEditor(true);
+          mostrarEstado("Borrador local descartado. Datos restaurados desde rutas_datos.js.", "ok");
+        }
+      );
+    });
+
+    document.getElementById("btn-nueva-ruta").addEventListener("click", () => {
+      abrirDialogoRuta("crear");
+    });
+
+    document.getElementById("btn-editar-ruta").addEventListener("click", () => {
+      abrirDialogoRuta("editar");
+    });
+
+    document.getElementById("btn-eliminar-ruta").addEventListener("click", () => {
+      const ruta = obtenerRuta();
+      if (!ruta || !esRutaNueva(ruta.id)) return;
+      abrirConfirmacion(
+        "Eliminar ruta creada",
+        `Se eliminará la ruta "${ruta.nombre}" del borrador del editor. Las 5 rutas oficiales originales no se ven afectadas.`,
+        "Eliminar ruta",
+        () => {
+          const idx = rutasTrabajo.findIndex(r => r.id === ruta.id);
+          if (idx === -1) return;
+          rutasTrabajo.splice(idx, 1);
+          delete estado.waypointsPorRuta[ruta.id];
+          delete estado.historialPorRuta[ruta.id];
+          delete estado.modoPorRuta[ruta.id];
+          delete estado.editadaPorRuta[ruta.id];
+          establecerModoAgregarParada(false);
+          estado.rutaId = rutasTrabajo[0] ? rutasTrabajo[0].id : "";
+          poblarSelectorRutas();
+          sincronizarBotonesModo();
+          guardarBorradorLocal();
+          renderEditor(true);
+          mostrarEstado(`Ruta "${ruta.nombre}" eliminada del borrador.`, "alerta");
+        }
+      );
+    });
+
+    document.getElementById("campo-ruta-color").addEventListener("change", (ev) => {
+      const val = ev.target.value;
+      document.getElementById("muestra-color-ruta").style.background = COLORES_OFICIALES[val] ? val : "#4C67A7";
+    });
+
+    document.getElementById("campo-ruta-nombre").addEventListener("input", (ev) => {
+      if (ev.target.value.trim()) {
+        marcarErrorCampo(ev.target, document.getElementById("err-ruta-nombre"), false);
+      }
+    });
+
+    document.getElementById("btn-cerrar-dlg-ruta").addEventListener("click", () => dlgRuta.close());
+    document.getElementById("btn-cancelar-dlg-ruta").addEventListener("click", () => dlgRuta.close());
+
+    formRuta.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const inpNombre = document.getElementById("campo-ruta-nombre");
+      const errNombre = document.getElementById("err-ruta-nombre");
+      const nombre = inpNombre.value.trim();
+
+      if (!nombre) {
+        marcarErrorCampo(inpNombre, errNombre, true);
+        inpNombre.focus();
+        return;
+      }
+      marcarErrorCampo(inpNombre, errNombre, false);
+
+      const subtitulo = document.getElementById("campo-ruta-subtitulo").value.trim();
+      const colorSel = document.getElementById("campo-ruta-color").value;
+      const color = COLORES_OFICIALES[colorSel] ? colorSel : "#4C67A7";
+      const colorTexto = COLORES_OFICIALES[color].texto;
+      const sectorSel = document.getElementById("campo-ruta-sector").value;
+      const sector = SECTORES_OFICIALES.has(sectorSel) ? sectorSel : "San Antonio";
+      const resumen = document.getElementById("campo-ruta-resumen").value.trim();
+      const selloNombre = document.getElementById("campo-ruta-sello").value.trim();
+      const avisoEspecial = document.getElementById("campo-ruta-aviso").value.trim();
+      const comoLlegar = document.getElementById("campo-ruta-como-llegar").value
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (estado.dialogoRutaModo === "editar") {
+        const ruta = obtenerRuta();
+        if (!ruta || !esRutaNueva(ruta.id)) return;
+        ruta.nombre = nombre;
+        ruta.subtitulo = subtitulo;
+        ruta.color = color;
+        ruta.color_texto = colorTexto;
+        ruta.sector_catalogo = sector;
+        ruta.resumen = resumen;
+        ruta.sello_nombre = selloNombre;
+        ruta.aviso_especial = avisoEspecial;
+        ruta.como_llegar = comoLlegar;
+        estado.editadaPorRuta[ruta.id] = true;
+        dlgRuta.close();
+        poblarSelectorRutas();
+        guardarBorradorLocal();
+        renderEditor(false);
+        mostrarEstado(`Datos actualizados para "${ruta.nombre}".`, "ok");
+        return;
+      }
+
+      const id = generarSlugUnico(nombre);
+      const centro = mapa ? mapa.getCenter() : { lat: -33.595, lng: -71.612 };
+      const cLat = red5(centro.lat);
+      const cLng = red5(centro.lng);
+      const nuevaRuta = {
+        id,
+        nombre,
+        subtitulo,
+        color,
+        color_texto: colorTexto,
+        sector_catalogo: sector,
+        alianza: "Herencia costera y memoria del litoral",
+        duracion_est: "5 min",
+        distancia_est: "350 m",
+        dificultad: "",
+        como_llegar: comoLlegar,
+        aviso_especial: avisoEspecial,
+        resumen,
+        url_drive_oficial: "",
+        sello_nombre: selloNombre,
+        paradas: [
+          {
+            orden: 1,
+            nombre: "Inicio del recorrido",
+            lat: cLat,
+            lng: red5(cLng - 0.002),
+            audio: null,
+            resumen: "",
+            relato: ""
+          },
+          {
+            orden: 2,
+            nombre: "Parada 2",
+            lat: cLat,
+            lng: red5(cLng + 0.002),
+            audio: null,
+            resumen: "",
+            relato: ""
+          }
+        ],
+        distancia_metros: 0,
+        duracion_min: 1,
+        trazado: [],
+        trazado_manual: true,
+        puntos_paso: {}
+      };
+
+      rutasTrabajo.push(nuevaRuta);
+      estado.waypointsPorRuta[id] = {};
+      estado.historialPorRuta[id] = [];
+      estado.modoPorRuta[id] = "libre";
+      estado.editadaPorRuta[id] = true;
+      estado.rutaId = id;
+      aplicarTrazoLibreSincrono(nuevaRuta);
+
+      dlgRuta.close();
+      poblarSelectorRutas();
+      sincronizarBotonesModo();
+      guardarBorradorLocal();
+      renderEditor(true);
+      mostrarEstado(`Ruta "${nombre}" creada en modo Trazo libre. Arrastra pines o usa + Agregar parada.`, "ok");
+    });
+
+    document.getElementById("btn-agregar-parada").addEventListener("click", () => {
+      const ruta = obtenerRuta();
+      if (!ruta || !esRutaNueva(ruta.id)) return;
+      establecerModoAgregarParada(!estado.modoAgregarParada);
+    });
+
+    document.getElementById("btn-parada-centro").addEventListener("click", () => {
+      const centro = mapa ? mapa.getCenter() : { lat: -33.595, lng: -71.612 };
+      agregarParadaEnCoordenadas(centro.lat, centro.lng);
+    });
+
+    document.getElementById("btn-cancelar-parada").addEventListener("click", () => {
+      establecerModoAgregarParada(false);
+    });
+
+    document.getElementById("campo-parada-nombre").addEventListener("input", (ev) => {
+      if (ev.target.value.trim()) {
+        marcarErrorCampo(ev.target, document.getElementById("err-parada-nombre"), false);
+      }
+    });
+
+    document.getElementById("campo-parada-audio").addEventListener("input", (ev) => {
+      if (validarRutaAudio(ev.target.value).ok) {
+        marcarErrorCampo(ev.target, document.getElementById("err-parada-audio"), false);
+      }
+    });
+
+    document.getElementById("btn-cerrar-dlg-parada").addEventListener("click", () => dlgParada.close());
+    document.getElementById("btn-cancelar-dlg-parada").addEventListener("click", () => dlgParada.close());
+
+    formParada.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const ruta = obtenerRuta();
+      const idx = estado.paradaEditandoIdx;
+      if (!ruta || !esRutaNueva(ruta.id) || !ruta.paradas[idx]) return;
+
+      const inpNombre = document.getElementById("campo-parada-nombre");
+      const errNombre = document.getElementById("err-parada-nombre");
+      const inpAudio = document.getElementById("campo-parada-audio");
+      const errAudio = document.getElementById("err-parada-audio");
+
+      const nombre = inpNombre.value.trim();
+      if (!nombre) {
+        marcarErrorCampo(inpNombre, errNombre, true);
+        inpNombre.focus();
+        return;
+      }
+      marcarErrorCampo(inpNombre, errNombre, false);
+
+      const audioVal = validarRutaAudio(inpAudio.value);
+      if (!audioVal.ok) {
+        marcarErrorCampo(inpAudio, errAudio, true);
+        inpAudio.focus();
+        return;
+      }
+      marcarErrorCampo(inpAudio, errAudio, false);
+
+      const p = ruta.paradas[idx];
+      p.nombre = nombre;
+      p.resumen = document.getElementById("campo-parada-resumen").value.trim();
+      p.relato = document.getElementById("campo-parada-relato").value.trim();
+      p.audio = audioVal.valor;
+      estado.editadaPorRuta[ruta.id] = true;
+
+      dlgParada.close();
+      guardarBorradorLocal();
+      renderEditor(false);
+      mostrarEstado(`Parada ${p.orden} ("${p.nombre}") actualizada.`, "ok");
+    });
+
+    document.getElementById("btn-confirmar-cancelar").addEventListener("click", () => {
+      accionConfirmacionPendiente = null;
+      dlgConfirmar.close();
+    });
+
+    document.getElementById("btn-confirmar-aceptar").addEventListener("click", () => {
+      const fn = accionConfirmacionPendiente;
+      accionConfirmacionPendiente = null;
+      dlgConfirmar.close();
+      if (typeof fn === "function") fn();
+    });
+
+    dlgConfirmar.addEventListener("close", () => {
+      accionConfirmacionPendiente = null;
+    });
 
     document.getElementById("btn-centrar-mapa").addEventListener("click", () => {
       const ruta = obtenerRuta();
@@ -1393,22 +2722,58 @@
     });
 
     document.getElementById("lista-paradas-edit").addEventListener("click", (ev) => {
-      const btn = ev.target.closest("button.parada-item");
-      if (!btn || !mapa) return;
+      const btn = ev.target.closest("button[data-accion]");
+      if (!btn) return;
       const ruta = obtenerRuta();
-      if (btn.dataset.desvio === "1" && ruta.desvio_opcional && Number.isFinite(ruta.desvio_opcional.lat)) {
+      if (!ruta) return;
+      const accion = btn.dataset.accion;
+
+      if (accion === "centrar-desvio" && mapa && ruta.desvio_opcional && Number.isFinite(ruta.desvio_opcional.lat)) {
         mapa.setView([ruta.desvio_opcional.lat, ruta.desvio_opcional.lng], 17, { animate: true });
         return;
       }
-      const p = ruta.paradas[Number(btn.dataset.idx)];
-      if (p) {
+
+      const idx = Number(btn.dataset.idx);
+      const p = ruta.paradas[idx];
+      if (!p) return;
+
+      if (accion === "centrar-parada" && mapa) {
         mapa.setView([p.lat, p.lng], 17, { animate: true });
+      } else if (accion === "editar-parada" && esRutaNueva(ruta.id)) {
+        abrirDialogoParada(idx);
+      } else if (accion === "eliminar-parada" && esRutaNueva(ruta.id)) {
+        if (ruta.paradas.length <= 2) return;
+        abrirConfirmacion(
+          "Eliminar parada",
+          `Se eliminará la parada ${p.orden} ("${p.nombre}") y se renumerarán las paradas restantes.`,
+          "Eliminar parada",
+          () => {
+            const totalPrevio = ruta.paradas.length;
+            ruta.paradas.splice(idx, 1);
+            ruta.paradas.forEach((par, i) => { par.orden = i + 1; });
+            reajustarWaypointsAlEliminarParada(ruta.id, idx, totalPrevio);
+            estado.editadaPorRuta[ruta.id] = true;
+            poblarSelectorRutas();
+            recalcularTrazadoActual();
+            mostrarEstado(`Parada eliminada. Quedan ${ruta.paradas.length} paradas numeradas de 1 a ${ruta.paradas.length}.`, "ok");
+          }
+        );
       }
     });
 
+    // ================= INICIO =================
+    const restauroBorrador = intentarRestaurarBorradorLocal();
+    if (!restauroBorrador) {
+      inicializarDesdeBase();
+    }
+    poblarSelectorRutas();
     inicializarMapa();
     sincronizarBotonesModo();
+    actualizarIndicadorBorrador();
     renderEditor(true);
+    if (restauroBorrador) {
+      mostrarEstado("Borrador recuperado automáticamente desde este navegador. Descarga rutas_datos.js cuando termines.", "alerta");
+    }
   </script>
 </body>
 </html>
