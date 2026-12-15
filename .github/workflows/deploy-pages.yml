@@ -1,0 +1,63 @@
+name: Desplegar Turismo San Antonio en GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "web/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Armar carpeta publica por lista blanca (_site)
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp web/index.html _site/index.html
+          cp web/rutas.html _site/rutas.html
+          cp web/rutas_datos.js _site/rutas_datos.js
+          cp -r web/audios _site/audios
+          touch _site/.nojekyll
+
+      - name: Verificar seguridad y exclusion de archivos internos
+        run: |
+          if [ -e "_site/editor_rutas.html" ] || [ -e "_site/prototipo_gestor_diu.html" ]; then
+            echo "ERROR: Archivo interno detectado en _site/" >&2
+            exit 1
+          fi
+          prohibidos=$(find _site -type f \( -name "*.xlsx" -o -name "*.csv" -o -name "*.py" -o -name "*.bat" -o -name ".env*" \))
+          if [ -n "$prohibidos" ]; then
+            echo "ERROR: Archivos prohibidos en _site/: $prohibidos" >&2
+            exit 1
+          fi
+          echo "OK: Lista blanca publica verificada en _site/."
+
+      - name: Subir artefacto de GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
