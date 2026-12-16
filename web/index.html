@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Catálogo de Servicios Turísticos · San Antonio 2026-2027</title>
   <meta name="description" content="Catálogo oficial de servicios turísticos verificados de San Antonio 2026-2027: gastronomía local, alojamientos registrados y artesanía." />
+  <meta name="theme-color" content="#4C67A7" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
@@ -67,6 +71,36 @@
       padding: 8px 16px;
       border-bottom: 1px solid var(--borde);
     }
+    .aviso-offline {
+      background: #FFFBEB;
+      color: #92400E;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 8px 16px;
+      border-bottom: 1px solid rgba(146, 64, 14, 0.22);
+    }
+    .aviso-offline[hidden] { display: none; }
+    .btn-instalar {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--amarillo-inst);
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .btn-instalar:hover { background: #E9DA00; border-color: #E9DA00; }
+    .btn-instalar:focus-visible { outline: 2px solid var(--blanco); outline-offset: 2px; }
+    .btn-instalar[hidden] { display: none; }
 
     /* Cabecera institucional limpia (sin degradados hue-a-hue) */
     header.hero {
@@ -595,6 +629,10 @@
       <div class="hero-top-row">
         <div class="kicker" id="hero-kicker" style="margin-bottom:0">Oficina de Turismo · Ilustre Municipalidad de San Antonio · 2026-2027</div>
         <div class="hero-acciones">
+          <button type="button" class="btn-instalar" id="btn-instalar-app" hidden>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span id="txt-btn-instalar">Instalar app</span>
+          </button>
           <select id="selector-idioma" class="selector-idioma" aria-label="Idioma">
             <option value="es">ES</option>
             <option value="en" disabled>EN</option>
@@ -629,6 +667,9 @@
     <div style="background:#16B7CB"></div>
     <div style="background:#EC6B83"></div>
     <div style="background:#ADCC54"></div>
+  </div>
+  <div class="aviso-offline" id="aviso-offline" role="status" aria-live="polite" hidden>
+    Sin conexión · Estás viendo el catálogo guardado en este dispositivo
   </div>
 
   <main id="contenido-principal">
@@ -725,7 +766,9 @@
       footer_lema: "Herencia costera y memoria del litoral",
       footer_cta_1: "¿Tienes un servicio turístico en San Antonio y quieres sumarte o actualizar tus datos?",
       footer_cta_2: "Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.",
-      label_idioma: "Idioma"
+      label_idioma: "Idioma",
+      btn_instalar_app: "Instalar app",
+      aviso_sin_conexion: "Sin conexión · Estás viendo el catálogo guardado en este dispositivo"
     };
     const i18nCache = {};
     let i18nActual = null;
@@ -1054,6 +1097,8 @@
       setTxt("footer-lema", "footer_lema");
       setTxt("footer-cta-1", "footer_cta_1");
       setTxt("footer-cta-2", "footer_cta_2");
+      setTxt("txt-btn-instalar", "btn_instalar_app");
+      setTxt("aviso-offline", "aviso_sin_conexion");
 
       const busc = document.getElementById("buscador");
       if (busc) busc.placeholder = t("placeholder_buscar");
@@ -1166,6 +1211,50 @@
         cambiarIdioma(langInicial, true);
       }
     });
+
+    // ================= PWA: SERVICE WORKER, INSTALACION Y AVISO OFFLINE =================
+    function actualizarEstadoConexion() {
+      const aviso = document.getElementById("aviso-offline");
+      if (!aviso) return;
+      aviso.textContent = t("aviso_sin_conexion");
+      aviso.hidden = navigator.onLine !== false;
+    }
+    window.addEventListener("online", actualizarEstadoConexion);
+    window.addEventListener("offline", actualizarEstadoConexion);
+    actualizarEstadoConexion();
+
+    let eventoInstalacionPwa = null;
+    const btnInstalarPwa = document.getElementById("btn-instalar-app");
+    window.addEventListener("beforeinstallprompt", (ev) => {
+      ev.preventDefault();
+      eventoInstalacionPwa = ev;
+      const txtInst = document.getElementById("txt-btn-instalar");
+      if (txtInst) txtInst.textContent = t("btn_instalar_app");
+      if (btnInstalarPwa) btnInstalarPwa.hidden = false;
+    });
+    if (btnInstalarPwa) {
+      btnInstalarPwa.addEventListener("click", async () => {
+        if (!eventoInstalacionPwa) return;
+        eventoInstalacionPwa.prompt();
+        try { await eventoInstalacionPwa.userChoice; } catch {}
+        eventoInstalacionPwa = null;
+        btnInstalarPwa.hidden = true;
+      });
+    }
+    window.addEventListener("appinstalled", () => {
+      eventoInstalacionPwa = null;
+      if (btnInstalarPwa) btnInstalarPwa.hidden = true;
+    });
+
+    const ES_CONTEXTO_PWA =
+      window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    if ("serviceWorker" in navigator && ES_CONTEXTO_PWA) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>

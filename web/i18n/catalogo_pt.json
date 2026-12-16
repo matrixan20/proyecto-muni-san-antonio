@@ -38,7 +38,9 @@
     "footer_lema": "Património costeiro e memória costeira",
     "footer_cta_1": "Você tem um serviço turístico em San Antonio e deseja aderir ou atualizar seus dados?",
     "footer_cta_2": "Dirija-se ao Posto Municipal de Turismo para aderir ao registo oficial.",
-    "label_idioma": "Idioma"
+    "label_idioma": "Idioma",
+    "btn_instalar_app": "Instalar app",
+    "aviso_sin_conexion": "Sem conexão · Visualizando o catálogo salvo neste dispositivo"
   },
   "bloques": {
     "Cultura, Patrimonio y Oficios": "Cultura, Património e Artesanato",

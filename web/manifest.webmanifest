@@ -1,0 +1,60 @@
+{
+  "id": "./",
+  "name": "Turismo San Antonio 2026-2027",
+  "short_name": "Turismo SA",
+  "description": "Catálogo oficial de servicios turísticos y rutas audioguiadas de San Antonio 2026-2027. Herencia costera y memoria del litoral.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#4C67A7",
+  "background_color": "#FEFEFE",
+  "lang": "es-CL",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catálogo Turístico",
+      "short_name": "Catálogo",
+      "description": "Explorar gastronomía, alojamientos y oficios verificados",
+      "url": "./index.html",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Rutas Audioguiadas",
+      "short_name": "Rutas",
+      "description": "Recorrer circuitos peatonales con mapa y relatos en audio",
+      "url": "./rutas.html",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

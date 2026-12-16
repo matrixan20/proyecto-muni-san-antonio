@@ -17,4 +17,5 @@ venv/
 Thumbs.db
 ~$*
 salidas/manual_capturas/
+salidas/kit_difusion/
 salidas/*.mp4

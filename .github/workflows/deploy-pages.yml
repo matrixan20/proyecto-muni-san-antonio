@@ -38,6 +38,9 @@ jobs:
           cp web/rutas.html _site/rutas.html
           cp web/rutas_datos.js _site/rutas_datos.js
           cp web/editor_rutas.html _site/editor_rutas.html
+          cp web/manifest.webmanifest _site/manifest.webmanifest
+          cp web/sw.js _site/sw.js
+          cp -r web/icons _site/icons
           cp -r web/audios _site/audios
           if [ -d "web/i18n" ]; then
             cp -r web/i18n _site/i18n

@@ -162,6 +162,16 @@ UI_RUTAS_ES = {
     "rep_sin_tts": "Audio pendiente y este navegador no soporta lectura de voz. Usa Leer relato en el panel.",
     "rep_tts_reanudar": "Relato de demostración (voz del navegador)",
     "label_idioma": "Idioma",
+    "btn_instalar_app": "Instalar app",
+    "btn_guardar_offline": "Guardar ruta sin señal",
+    "btn_guardando_offline": "Guardando {hechos} / {total}...",
+    "btn_lista_offline": "Lista sin señal · {n} audios guardados",
+    "btn_lista_offline_sin_audio": "Lista sin señal · Relatos guardados",
+    "btn_liberar_offline": "Liberar caché",
+    "aviso_sin_conexion": "Sin conexión · Los relatos y audios guardados siguen disponibles",
+    "offline_no_disponible": "Tu navegador no permite guardar audios locales (requiere HTTPS o localhost).",
+    "offline_error_parcial": "Guardados {ok} de {total} audios. Reintenta con mejor señal.",
+    "offline_cache_liberado": "Caché de audios de esta ruta liberado.",
 }
 
 # Cadenas base de interfaz para web/index.html
@@ -203,6 +213,8 @@ UI_CATALOGO_ES = {
     "footer_cta_1": "¿Tienes un servicio turístico en San Antonio y quieres sumarte o actualizar tus datos?",
     "footer_cta_2": "Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.",
     "label_idioma": "Idioma",
+    "btn_instalar_app": "Instalar app",
+    "aviso_sin_conexion": "Sin conexión · Estás viendo el catálogo guardado en este dispositivo",
 }
 
 

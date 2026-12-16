@@ -74,7 +74,17 @@
     "gps_no_admitido": "This browser does not support GPS. You can tap any stop on the map to hear their story.",
     "rep_sin_tts": "Audio pending and this browser does not support voice reading. Use Read Story on the panel.",
     "rep_tts_reanudar": "Demo narration (browser voice)",
-    "label_idioma": "Language"
+    "label_idioma": "Language",
+    "btn_instalar_app": "Install app",
+    "btn_guardar_offline": "Save route offline",
+    "btn_guardando_offline": "Saving {hechos} / {total}...",
+    "btn_lista_offline": "Ready offline · {n} audios saved",
+    "btn_lista_offline_sin_audio": "Ready offline · Stories saved",
+    "btn_liberar_offline": "Clear cache",
+    "aviso_sin_conexion": "Offline · Saved stories and audio guides remain available",
+    "offline_no_disponible": "Your browser does not support offline audio storage (requires HTTPS or localhost).",
+    "offline_error_parcial": "Saved {ok} of {total} audios. Retry with better signal.",
+    "offline_cache_liberado": "Cached audio for this route cleared."
   },
   "rutas": {
     "borde_costero": {

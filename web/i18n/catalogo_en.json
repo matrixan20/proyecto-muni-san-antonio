@@ -38,7 +38,9 @@
     "footer_lema": "Coastal heritage and coastal memory",
     "footer_cta_1": "Do you have a tourist service in San Antonio and want to join or update your data?",
     "footer_cta_2": "Come to the Municipal Tourism Office to join the official registry.",
-    "label_idioma": "Language"
+    "label_idioma": "Language",
+    "btn_instalar_app": "Install app",
+    "aviso_sin_conexion": "Offline · Viewing the catalog saved on this device"
   },
   "bloques": {
     "Cultura, Patrimonio y Oficios": "Culture, Heritage and Crafts",

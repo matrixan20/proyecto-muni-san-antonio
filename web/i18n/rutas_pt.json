@@ -74,7 +74,17 @@
     "gps_no_admitido": "Este navegador não suporta GPS. Você pode tocar em qualquer parada no mapa para ouvir a história deles.",
     "rep_sin_tts": "Áudio pendente e este navegador não suporta leitura de voz. Use Ler história no painel.",
     "rep_tts_reanudar": "História de demonstração (voz do navegador)",
-    "label_idioma": "Idioma"
+    "label_idioma": "Idioma",
+    "btn_instalar_app": "Instalar app",
+    "btn_guardar_offline": "Salvar rota offline",
+    "btn_guardando_offline": "Salvando {hechos} / {total}...",
+    "btn_lista_offline": "Pronta sem sinal · {n} áudios salvos",
+    "btn_lista_offline_sin_audio": "Pronta sem sinal · Relatos salvos",
+    "btn_liberar_offline": "Limpar cache",
+    "aviso_sin_conexion": "Sem conexão · Os relatos e áudios salvos continuam disponíveis",
+    "offline_no_disponible": "Seu navegador não permite salvar áudios offline (requer HTTPS ou localhost).",
+    "offline_error_parcial": "Salvos {ok} de {total} áudios. Tente novamente com melhor sinal.",
+    "offline_cache_liberado": "Cache de áudios desta rota limpo."
   },
   "rutas": {
     "borde_costero": {

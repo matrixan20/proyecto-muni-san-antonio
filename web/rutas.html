@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rutas Audioguiadas · San Antonio 2026-2027</title>
   <meta name="description" content="Navegador peatonal audioguiado de San Antonio 2026-2027 con trazado real por calles, mapa GPS en vivo, audioguías por parada y pasaporte del litoral." />
+  <meta name="theme-color" content="#4C67A7" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234C67A7'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FEEE00'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
@@ -258,6 +261,44 @@
     }
     .btn-ayuda-demo:hover { background: rgba(254, 254, 254, 0.26); }
     .btn-ayuda-demo:focus-visible { outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }
+    .btn-instalar-top {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--amarillo-inst);
+      background: var(--amarillo-inst);
+      color: var(--texto);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .btn-instalar-top:hover { background: #E9DA00; border-color: #E9DA00; }
+    .btn-instalar-top:focus-visible { outline: 2px solid var(--blanco); outline-offset: 2px; }
+    .btn-instalar-top[hidden] { display: none; }
+    .aviso-offline {
+      flex: 0 0 auto;
+      background: var(--alerta-bg);
+      color: var(--alerta-txt);
+      border-bottom: 1px solid rgba(146, 64, 14, 0.22);
+      padding: 6px 14px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .aviso-offline[hidden] { display: none; }
+    .btn-offline-ok {
+      background: var(--ok-bg);
+      border-color: rgba(22, 101, 52, 0.30);
+      color: var(--ok-txt);
+    }
+    .btn-offline-ok:hover { background: #E4F8EB; }
     dialog.dlg-ayuda-demo {
       border: 1px solid var(--borde-fuerte);
       border-radius: 12px;
@@ -1139,6 +1180,10 @@
             <span class="badge-demo" id="badge-modo-demo" hidden>Modo demo</span>
           </div>
           <div class="topbar-acciones">
+            <button type="button" class="btn-instalar-top" id="btn-instalar-app" hidden>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span id="txt-btn-instalar">Instalar app</span>
+            </button>
             <select id="selector-idioma" class="selector-idioma" aria-label="Idioma">
               <option value="es">ES</option>
               <option value="en" disabled>EN</option>
@@ -1173,6 +1218,10 @@
         <div style="background:#ADCC54"></div>
       </div>
     </header>
+
+    <div class="aviso-offline" id="aviso-offline" role="status" aria-live="polite" hidden>
+      Sin conexión · Los relatos y audios guardados siguen disponibles
+    </div>
 
     <!-- MAPA PROTAGONISTA -->
     <main class="mapa-escena" aria-label="Mapa interactivo de recorrido">
@@ -1266,6 +1315,11 @@
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
               <span id="txt-btn-invertir">Invertir sentido</span>
             </button>
+            <button type="button" class="btn" id="btn-guardar-offline" aria-live="polite">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span id="txt-btn-offline">Guardar ruta sin señal</span>
+            </button>
+            <button type="button" class="btn btn-chico" id="btn-liberar-offline" hidden>Liberar caché</button>
           </div>
         </div>
       </div>
@@ -1343,6 +1397,13 @@
     const RUTAS = Array.isArray(window.RUTAS_SAN_ANTONIO) ? window.RUTAS_SAN_ANTONIO : [];
     const STORAGE_KEY = "turismo_san_antonio_rutas_visitadas_v1";
     const LANG_STORAGE_KEY = "turismo_san_antonio_lang_v1";
+    const CACHE_SHELL_PWA = "turismo-sa-shell-v1";
+    const CACHE_AUDIOS_PWA = "turismo-sa-audios-v1";
+    const ES_CONTEXTO_PWA =
+      window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    let guardandoOffline = false;
     const RADIO_PROXIMIDAD_M = 50;
     const SIM_PASO_METROS = 28;
     const SIM_INTERVALO_MS = 220;
@@ -1426,7 +1487,17 @@
       gps_no_admitido: "Este navegador no admite GPS. Puedes tocar cualquier parada en el mapa para escuchar su relato.",
       rep_sin_tts: "Audio pendiente y este navegador no soporta lectura de voz. Usa Leer relato en el panel.",
       rep_tts_reanudar: "Relato de demostración (voz del navegador)",
-      label_idioma: "Idioma"
+      label_idioma: "Idioma",
+      btn_instalar_app: "Instalar app",
+      btn_guardar_offline: "Guardar ruta sin señal",
+      btn_guardando_offline: "Guardando {hechos} / {total}...",
+      btn_lista_offline: "Lista sin señal · {n} audios guardados",
+      btn_lista_offline_sin_audio: "Lista sin señal · Relatos guardados",
+      btn_liberar_offline: "Liberar caché",
+      aviso_sin_conexion: "Sin conexión · Los relatos y audios guardados siguen disponibles",
+      offline_no_disponible: "Tu navegador no permite guardar audios locales (requiere HTTPS o localhost).",
+      offline_error_parcial: "Guardados {ok} de {total} audios. Reintenta con mejor señal.",
+      offline_cache_liberado: "Caché de audios de esta ruta liberado."
     };
     const i18nCache = {};
     let i18nActual = null;
@@ -2903,6 +2974,7 @@
         <span class="meta-pill">${esc(ruta.dificultad)}</span>
       `;
       document.getElementById("ruta-sub").textContent = ruta.subtitulo;
+      actualizarEstadoOfflineRuta(ruta);
       document.getElementById("ruta-desc").textContent = ruta.resumen;
 
       const aviso = document.getElementById("ruta-aviso");
@@ -3137,6 +3209,9 @@
       setTxt("txt-drive-oficial", "btn_drive_oficial");
       setTxt("pie-oficina", "pie_oficina");
       setTxt("pie-redes", "pie_redes");
+      setTxt("txt-btn-instalar", "btn_instalar_app");
+      setTxt("btn-liberar-offline", "btn_liberar_offline");
+      setTxt("aviso-offline", "aviso_sin_conexion");
       if (estado.gpsWatchId === null) {
         setTxt("txt-btn-gps", "btn_recorrer");
         if (estado.simEstado === "idle") {
@@ -3264,6 +3339,190 @@
         cambiarIdioma(langInicial, true);
       }
     });
+
+    // ================= PWA: GUARDAR RUTA SIN SENAL, INSTALACION Y SERVICE WORKER =================
+    function urlsAudiosDeRuta(ruta) {
+      if (!ruta) return [];
+      const lista = [];
+      (ruta.paradas || []).forEach(p => {
+        if (typeof p.audio === "string" && p.audio.trim()) {
+          const u = new URL(p.audio.trim(), window.location.href);
+          lista.push(u.origin + u.pathname);
+        }
+      });
+      if (ruta.desvio_opcional && typeof ruta.desvio_opcional.audio === "string" && ruta.desvio_opcional.audio.trim()) {
+        const u = new URL(ruta.desvio_opcional.audio.trim(), window.location.href);
+        lista.push(u.origin + u.pathname);
+      }
+      return [...new Set(lista)];
+    }
+
+    async function actualizarEstadoOfflineRuta(rutaParam) {
+      if (guardandoOffline) return;
+      const ruta = rutaParam || obtenerRutaActual();
+      const btn = document.getElementById("btn-guardar-offline");
+      const txt = document.getElementById("txt-btn-offline");
+      const btnLib = document.getElementById("btn-liberar-offline");
+      if (!btn || !txt || !btnLib || !ruta) return;
+
+      btn.disabled = false;
+      if (!("caches" in window)) {
+        btn.classList.remove("btn-offline-ok");
+        txt.textContent = t("btn_guardar_offline");
+        btnLib.hidden = true;
+        return;
+      }
+
+      try {
+        const urls = urlsAudiosDeRuta(ruta);
+        const cacheAud = await caches.open(CACHE_AUDIOS_PWA);
+        if (urls.length === 0) {
+          const cacheShell = await caches.open(CACHE_SHELL_PWA);
+          const claveDatos = new URL("./rutas_datos.js", window.location.href).href;
+          const okDatos = Boolean(await cacheShell.match(claveDatos));
+          btn.classList.toggle("btn-offline-ok", okDatos);
+          txt.textContent = okDatos ? t("btn_lista_offline_sin_audio") : t("btn_guardar_offline");
+          btnLib.hidden = true;
+          return;
+        }
+        let guardados = 0;
+        for (const u of urls) {
+          if (await cacheAud.match(u)) guardados += 1;
+        }
+        const completa = guardados === urls.length;
+        btn.classList.toggle("btn-offline-ok", completa);
+        txt.textContent = completa
+          ? t("btn_lista_offline", { n: urls.length })
+          : t("btn_guardar_offline");
+        btnLib.hidden = guardados === 0;
+      } catch {
+        btn.classList.remove("btn-offline-ok");
+        txt.textContent = t("btn_guardar_offline");
+        btnLib.hidden = true;
+      }
+    }
+
+    async function guardarRutaSinSenal() {
+      const ruta = obtenerRutaActual();
+      const btn = document.getElementById("btn-guardar-offline");
+      const txt = document.getElementById("txt-btn-offline");
+      const btnLib = document.getElementById("btn-liberar-offline");
+      if (!ruta || !btn || !txt || guardandoOffline) return;
+
+      if (!("caches" in window)) {
+        document.getElementById("estado-gps").textContent = t("offline_no_disponible");
+        return;
+      }
+
+      guardandoOffline = true;
+      btn.disabled = true;
+      btn.classList.remove("btn-offline-ok");
+      if (btnLib) btnLib.hidden = true;
+
+      try {
+        const cacheShell = await caches.open(CACHE_SHELL_PWA);
+        const cacheAud = await caches.open(CACHE_AUDIOS_PWA);
+
+        // Asegurar datos base y paquete de idioma activo en CACHE_SHELL
+        const recursosShell = ["./rutas_datos.js", "./i18n/idiomas.json"];
+        if (estado.lang !== "es") {
+          recursosShell.push(`./i18n/rutas_${estado.lang}.json`);
+        }
+        for (const rel of recursosShell) {
+          try {
+            const abs = new URL(rel, window.location.href).href;
+            const r = await fetch(new Request(abs, { credentials: "same-origin" }));
+            if (r && r.ok) await cacheShell.put(abs, r);
+          } catch { /* seguir con audios */ }
+        }
+
+        const urls = urlsAudiosDeRuta(ruta);
+        let ok = 0;
+        for (let i = 0; i < urls.length; i += 1) {
+          txt.textContent = t("btn_guardando_offline", { hechos: i + 1, total: urls.length });
+          const u = urls[i];
+          try {
+            const ya = await cacheAud.match(u);
+            if (ya) {
+              ok += 1;
+              continue;
+            }
+            const resp = await fetch(new Request(u, { credentials: "same-origin" }));
+            if (resp && resp.ok && resp.status === 200) {
+              await cacheAud.put(u, resp);
+              ok += 1;
+            }
+          } catch { /* continuar con el resto */ }
+        }
+
+        guardandoOffline = false;
+        btn.disabled = false;
+        if (urls.length > 0 && ok < urls.length) {
+          document.getElementById("estado-gps").textContent = t("offline_error_parcial", { ok, total: urls.length });
+        }
+        await actualizarEstadoOfflineRuta(ruta);
+      } catch {
+        guardandoOffline = false;
+        btn.disabled = false;
+        await actualizarEstadoOfflineRuta(ruta);
+      }
+    }
+
+    async function liberarCacheRutaActual() {
+      const ruta = obtenerRutaActual();
+      if (!ruta || !("caches" in window)) return;
+      try {
+        const cacheAud = await caches.open(CACHE_AUDIOS_PWA);
+        const urls = urlsAudiosDeRuta(ruta);
+        for (const u of urls) {
+          await cacheAud.delete(u);
+        }
+        document.getElementById("estado-gps").textContent = t("offline_cache_liberado");
+      } catch { /* noop */ }
+      await actualizarEstadoOfflineRuta(ruta);
+    }
+
+    document.getElementById("btn-guardar-offline").addEventListener("click", guardarRutaSinSenal);
+    document.getElementById("btn-liberar-offline").addEventListener("click", liberarCacheRutaActual);
+
+    function actualizarEstadoConexion() {
+      const aviso = document.getElementById("aviso-offline");
+      if (!aviso) return;
+      aviso.textContent = t("aviso_sin_conexion");
+      aviso.hidden = navigator.onLine !== false;
+    }
+    window.addEventListener("online", actualizarEstadoConexion);
+    window.addEventListener("offline", actualizarEstadoConexion);
+    actualizarEstadoConexion();
+
+    let eventoInstalacionPwa = null;
+    const btnInstalarPwa = document.getElementById("btn-instalar-app");
+    window.addEventListener("beforeinstallprompt", (ev) => {
+      ev.preventDefault();
+      eventoInstalacionPwa = ev;
+      const txtInst = document.getElementById("txt-btn-instalar");
+      if (txtInst) txtInst.textContent = t("btn_instalar_app");
+      if (btnInstalarPwa) btnInstalarPwa.hidden = false;
+    });
+    if (btnInstalarPwa) {
+      btnInstalarPwa.addEventListener("click", async () => {
+        if (!eventoInstalacionPwa) return;
+        eventoInstalacionPwa.prompt();
+        try { await eventoInstalacionPwa.userChoice; } catch {}
+        eventoInstalacionPwa = null;
+        btnInstalarPwa.hidden = true;
+      });
+    }
+    window.addEventListener("appinstalled", () => {
+      eventoInstalacionPwa = null;
+      if (btnInstalarPwa) btnInstalarPwa.hidden = true;
+    });
+
+    if ("serviceWorker" in navigator && ES_CONTEXTO_PWA) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
