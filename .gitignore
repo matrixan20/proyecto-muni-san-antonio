@@ -16,3 +16,5 @@ venv/
 .DS_Store
 Thumbs.db
 ~$*
+salidas/manual_capturas/
+salidas/*.mp4

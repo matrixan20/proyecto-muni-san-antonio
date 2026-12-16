@@ -55,7 +55,7 @@ jobs:
             echo "ERROR: HTML no autorizado en _site/: $html_no_autorizados" >&2
             exit 1
           fi
-          prohibidos=$(find _site -type f \( -name "*.xlsx" -o -name "*.csv" -o -name "*.py" -o -name "*.bat" -o -name ".env*" \))
+          prohibidos=$(find _site -type f \( -name "*.xlsx" -o -name "*.csv" -o -name "*.py" -o -name "*.bat" -o -name "*.md" -o -name ".env*" \))
           if [ -n "$prohibidos" ]; then
             echo "ERROR: Archivos prohibidos en _site/: $prohibidos" >&2
             exit 1

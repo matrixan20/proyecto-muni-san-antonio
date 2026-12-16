@@ -264,6 +264,13 @@
       color: var(--azul-inst);
     }
     .btn-topbar-sec:hover { background: #EEF2FA; border-color: #EEF2FA; }
+    .btn-topbar-ayuda {
+      background: rgba(254, 254, 254, 0.14);
+      border-color: rgba(254, 254, 254, 0.42);
+      color: var(--blanco);
+    }
+    .btn-topbar-ayuda:hover { background: rgba(254, 254, 254, 0.26); border-color: rgba(254, 254, 254, 0.65); }
+    .btn-topbar-ayuda:focus-visible { outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }
     .btn-peligro {
       background: var(--blanco);
       border-color: var(--peligro-borde);
@@ -744,6 +751,41 @@
       color: var(--texto-sec);
       line-height: 1.5;
     }
+    .ayuda-lista {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ayuda-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--fondo);
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .ayuda-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--azul-inst);
+      color: var(--blanco);
+      font-weight: 900;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ayuda-txt {
+      font-size: 0.81rem;
+      color: var(--texto-sec);
+      line-height: 1.45;
+    }
+    .ayuda-txt strong { color: var(--texto); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -755,6 +797,10 @@
           <span class="marca-etiqueta">Uso interno · Oficina de Turismo 2026-2027</span>
         </div>
         <div class="topbar-acciones">
+          <button type="button" class="btn btn-topbar-ayuda" id="btn-ayuda-editor">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+            Ayuda
+          </button>
           <button type="button" class="btn btn-topbar-sec" id="btn-nueva-ruta">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             Nueva ruta
@@ -996,6 +1042,38 @@
     <div class="dlg-footer">
       <button type="button" class="btn" id="btn-confirmar-cancelar" autofocus>Cancelar</button>
       <button type="button" class="btn btn-peligro" id="btn-confirmar-aceptar">Confirmar</button>
+    </div>
+  </dialog>
+
+  <!-- Dialogo nativo: Ayuda rapida del editor interno -->
+  <dialog id="dlg-ayuda" class="dlg-editor" closedby="any" aria-labelledby="dlg-ayuda-titulo">
+    <div class="dlg-head">
+      <h1 id="dlg-ayuda-titulo">Cómo usar el Editor de Rutas</h1>
+      <button type="button" class="btn btn-chico" id="btn-cerrar-dlg-ayuda" aria-label="Cerrar ayuda">Cerrar</button>
+    </div>
+    <div class="dlg-body">
+      <p class="texto-ayuda">Flujo rápido en 4 pasos para editar circuitos y publicarlos sin VS Code.</p>
+      <ol class="ayuda-lista">
+        <li class="ayuda-item">
+          <span class="ayuda-num">1</span>
+          <div class="ayuda-txt"><strong>Elegir o crear circuito:</strong> selecciona una ruta en <strong>Circuito a editar</strong> o pulsa <strong>+ Nueva ruta</strong> en la barra superior.</div>
+        </li>
+        <li class="ayuda-item">
+          <span class="ayuda-num">2</span>
+          <div class="ayuda-txt"><strong>Ajustar el recorrido:</strong> arrastra los pines numerados sobre el mapa o activa <strong>Trazo libre</strong> (clic izquierdo en el mapa agrega puntos amarillos; clic derecho los elimina).</div>
+        </li>
+        <li class="ayuda-item">
+          <span class="ayuda-num">3</span>
+          <div class="ayuda-txt"><strong>Descargar rutas_datos.js:</strong> presiona <strong>Descargar rutas_datos.js</strong> al terminar. Recuerda que el borrador automático vive solo en este navegador y no altera el sitio público.</div>
+        </li>
+        <li class="ayuda-item">
+          <span class="ayuda-num">4</span>
+          <div class="ayuda-txt"><strong>Publicar en GitHub web:</strong> sube el archivo <code>rutas_datos.js</code> a la carpeta <code>web/</code> en GitHub (<strong>Add file</strong>, <strong>Upload files</strong>, <strong>Commit changes</strong>) y espera 1 a 2 minutos.</div>
+        </li>
+      </ol>
+    </div>
+    <div class="dlg-footer">
+      <button type="button" class="btn btn-primario" id="btn-entendido-dlg-ayuda" autofocus>Entendido</button>
     </div>
   </dialog>
 
@@ -2269,6 +2347,7 @@
     const dlgParada = document.getElementById("dlg-parada");
     const formParada = document.getElementById("form-parada");
     const dlgConfirmar = document.getElementById("dlg-confirmar");
+    const dlgAyuda = document.getElementById("dlg-ayuda");
 
     // Fallback de cierre al hacer clic en backdrop para navegadores sin closedby="any"
     if (!("closedBy" in HTMLDialogElement.prototype)) {
@@ -2276,7 +2355,7 @@
         const r = dlg.getBoundingClientRect();
         return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
       };
-      [dlgRuta, dlgParada, dlgConfirmar].forEach(dlg => {
+      [dlgRuta, dlgParada, dlgConfirmar, dlgAyuda].forEach(dlg => {
         let presionoFuera = false;
         dlg.addEventListener("pointerdown", (ev) => { presionoFuera = fueraDeDialogo(ev, dlg); });
         dlg.addEventListener("pointerup", (ev) => { if (presionoFuera && fueraDeDialogo(ev, dlg)) dlg.close(); });
@@ -2484,6 +2563,13 @@
     document.getElementById("btn-nueva-ruta").addEventListener("click", () => {
       abrirDialogoRuta("crear");
     });
+
+    document.getElementById("btn-ayuda-editor").addEventListener("click", () => {
+      dlgAyuda.showModal();
+      document.getElementById("btn-entendido-dlg-ayuda").focus();
+    });
+    document.getElementById("btn-cerrar-dlg-ayuda").addEventListener("click", () => dlgAyuda.close());
+    document.getElementById("btn-entendido-dlg-ayuda").addEventListener("click", () => dlgAyuda.close());
 
     document.getElementById("btn-editar-ruta").addEventListener("click", () => {
       abrirDialogoRuta("editar");

@@ -6,6 +6,7 @@
   <title>Rutas Audioguiadas · San Antonio 2026-2027</title>
   <meta name="description" content="Navegador peatonal audioguiado de San Antonio 2026-2027 con trazado real por calles, mapa GPS en vivo, audioguías por parada y pasaporte del litoral." />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234C67A7'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FEEE00'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;900&display=swap" rel="stylesheet" />
@@ -110,7 +111,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px 8px;
     }
     .marca-bloque {
       display: flex;
@@ -199,15 +201,155 @@
       color: var(--texto);
     }
 
-    /* Selector horizontal de las 5 rutas */
+    /* Selector horizontal de las rutas + botones laterales para mouse en PC */
+    .rutas-nav-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
     .rutas-selector {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       gap: 6px;
       overflow-x: auto;
       scrollbar-width: none;
+      scroll-behavior: smooth;
       padding-bottom: 2px;
     }
     .rutas-selector::-webkit-scrollbar { display: none; }
+    .btn-rutas-scroll {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(254, 254, 254, 0.34);
+      background: rgba(254, 254, 254, 0.16);
+      color: var(--blanco);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+    .btn-rutas-scroll:hover { background: rgba(254, 254, 254, 0.28); }
+    .btn-rutas-scroll:focus-visible { outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }
+    .btn-rutas-scroll:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-rutas-scroll[hidden] { display: none; }
+    .btn-ayuda-demo {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(254, 254, 254, 0.42);
+      background: rgba(254, 254, 254, 0.14);
+      color: var(--blanco);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .btn-ayuda-demo:hover { background: rgba(254, 254, 254, 0.26); }
+    .btn-ayuda-demo:focus-visible { outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }
+    dialog.dlg-ayuda-demo {
+      border: 1px solid var(--borde-fuerte);
+      border-radius: 12px;
+      padding: 0;
+      width: min(480px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      background: var(--blanco);
+      color: var(--texto);
+      box-shadow: 0 12px 32px rgba(17, 24, 39, 0.24);
+    }
+    dialog.dlg-ayuda-demo[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    dialog.dlg-ayuda-demo:modal { overscroll-behavior: contain; }
+    dialog.dlg-ayuda-demo::backdrop {
+      background: rgba(17, 24, 39, 0.5);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .dlg-ayuda-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--borde);
+      background: var(--fondo);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dlg-ayuda-head h1 {
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--texto);
+    }
+    .dlg-ayuda-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dlg-ayuda-intro {
+      font-size: 0.82rem;
+      font-weight: 300;
+      color: var(--texto-sec);
+    }
+    .ayuda-pasos {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ayuda-paso {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--fondo);
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .ayuda-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--azul-inst);
+      color: var(--blanco);
+      font-weight: 900;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ayuda-txt {
+      font-size: 0.8rem;
+      color: var(--texto-sec);
+      line-height: 1.45;
+    }
+    .ayuda-txt strong {
+      color: var(--texto);
+      font-weight: 600;
+    }
+    .dlg-ayuda-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--borde);
+      background: var(--fondo);
+      display: flex;
+      justify-content: flex-end;
+    }
     .ruta-tab {
       font-family: 'Montserrat', sans-serif;
       font-size: 0.75rem;
@@ -253,16 +395,12 @@
 
     @media (min-width: 1024px) {
       .topbar-inner {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
         padding: 8px 16px;
-        gap: 12px;
+        gap: 8px;
       }
-      .topbar-fila { flex-shrink: 0; gap: 12px; }
       .rutas-selector {
-        flex: 1 1 auto;
-        justify-content: center;
+        flex-wrap: wrap;
+        overflow-x: visible;
         padding-bottom: 0;
       }
     }
@@ -1018,7 +1156,15 @@
             </a>
           </div>
         </div>
-        <nav class="rutas-selector" id="tabs-rutas" role="tablist" aria-label="Seleccionar ruta audioguiada"></nav>
+        <div class="rutas-nav-wrap">
+          <button type="button" class="btn-rutas-scroll" id="btn-rutas-prev" aria-label="Ver rutas anteriores" title="Ver rutas anteriores" hidden>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <nav class="rutas-selector" id="tabs-rutas" role="tablist" aria-label="Seleccionar ruta audioguiada"></nav>
+          <button type="button" class="btn-rutas-scroll" id="btn-rutas-next" aria-label="Ver más rutas" title="Ver más rutas" hidden>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
       </div>
       <div class="franja-territorio" aria-hidden="true">
         <div style="background:#F49935"></div>
@@ -2640,6 +2786,100 @@
         });
         cont.appendChild(btn);
       });
+      actualizarFlechasRutas();
+    }
+
+    function actualizarFlechasRutas() {
+      const cont = document.getElementById("tabs-rutas");
+      const btnPrev = document.getElementById("btn-rutas-prev");
+      const btnNext = document.getElementById("btn-rutas-next");
+      if (!cont || !btnPrev || !btnNext) return;
+      const hayDesborde = cont.scrollWidth > cont.clientWidth + 2;
+      const mostrar = window.innerWidth >= 768 && hayDesborde;
+      btnPrev.hidden = !mostrar;
+      btnNext.hidden = !mostrar;
+      if (mostrar) {
+        btnPrev.disabled = cont.scrollLeft <= 2;
+        btnNext.disabled = cont.scrollLeft + cont.clientWidth >= cont.scrollWidth - 2;
+      }
+    }
+
+    function inicializarNavegacionRutasMouse() {
+      const cont = document.getElementById("tabs-rutas");
+      const btnPrev = document.getElementById("btn-rutas-prev");
+      const btnNext = document.getElementById("btn-rutas-next");
+      if (!cont || !btnPrev || !btnNext) return;
+
+      btnPrev.addEventListener("click", () => {
+        cont.scrollBy({ left: -240, behavior: "smooth" });
+      });
+      btnNext.addEventListener("click", () => {
+        cont.scrollBy({ left: 240, behavior: "smooth" });
+      });
+      cont.addEventListener("scroll", actualizarFlechasRutas, { passive: true });
+      cont.addEventListener("wheel", (ev) => {
+        if (cont.scrollWidth <= cont.clientWidth + 2) return;
+        if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+          ev.preventDefault();
+          cont.scrollBy({ left: ev.deltaY, behavior: "smooth" });
+        }
+      }, { passive: false });
+      window.addEventListener("resize", actualizarFlechasRutas);
+    }
+
+    function inicializarAyudaDemo() {
+      if (!ES_MODO_DEMO) return;
+      const acciones = document.querySelector(".topbar-acciones");
+      if (!acciones || document.getElementById("btn-ayuda-demo")) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-ayuda-demo";
+      btn.id = "btn-ayuda-demo";
+      btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg><span>Ayuda demo</span>';
+      acciones.insertBefore(btn, acciones.firstChild);
+
+      const dlg = document.createElement("dialog");
+      dlg.id = "dlg-ayuda-demo";
+      dlg.className = "dlg-ayuda-demo";
+      dlg.setAttribute("closedby", "any");
+      dlg.setAttribute("aria-labelledby", "dlg-ayuda-demo-titulo");
+      dlg.innerHTML = [
+        '<div class="dlg-ayuda-head">',
+        '  <h1 id="dlg-ayuda-demo-titulo">Cómo usar el modo demostración</h1>',
+        '  <button type="button" class="btn btn-chico" id="btn-cerrar-ayuda-demo" aria-label="Cerrar ayuda">Cerrar</button>',
+        '</div>',
+        '<div class="dlg-ayuda-body">',
+        '  <p class="dlg-ayuda-intro">Vista interna para reuniones y pruebas en oficina (?demo=1). Este botón no aparece en la versión pública para turistas.</p>',
+        '  <ol class="ayuda-pasos">',
+        '    <li class="ayuda-paso"><span class="ayuda-num">1</span><div class="ayuda-txt"><strong>Iniciar Simular caminata:</strong> presiona el botón <strong>Simular caminata</strong> en el panel inferior para avanzar parada por parada sobre el mapa sin necesitar GPS en terreno.</div></li>',
+        '    <li class="ayuda-paso"><span class="ayuda-num">2</span><div class="ayuda-txt"><strong>Pausa automática sin autoplay:</strong> al llegar a cada parada, la caminata se detiene sola y abre el aviso de parada para que tú decidas cuándo reproducir el audio o leer el relato.</div></li>',
+        '    <li class="ayuda-paso"><span class="ayuda-num">3</span><div class="ayuda-txt"><strong>Reanudar recorrido:</strong> continúa hacia la siguiente parada presionando <strong>Seguir caminata</strong> o automáticamente al finalizar la reproducción del audio.</div></li>',
+        '  </ol>',
+        '</div>',
+        '<div class="dlg-ayuda-footer">',
+        '  <button type="button" class="btn btn-primario" id="btn-entendido-ayuda-demo" autofocus>Entendido</button>',
+        '</div>'
+      ].join("\n");
+      document.body.appendChild(dlg);
+
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        let presionoFuera = false;
+        const fuera = (ev) => {
+          const r = dlg.getBoundingClientRect();
+          return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+        };
+        dlg.addEventListener("pointerdown", (ev) => { presionoFuera = fuera(ev); });
+        dlg.addEventListener("pointerup", (ev) => { if (presionoFuera && fuera(ev)) dlg.close(); });
+      }
+
+      btn.addEventListener("click", () => {
+        dlg.showModal();
+        const foco = document.getElementById("btn-entendido-ayuda-demo");
+        if (foco) foco.focus();
+      });
+      document.getElementById("btn-cerrar-ayuda-demo").addEventListener("click", () => dlg.close());
+      document.getElementById("btn-entendido-ayuda-demo").addEventListener("click", () => dlg.close());
     }
 
     function renderResumen(ruta) {
@@ -3006,7 +3246,9 @@
 
     if (ES_MODO_DEMO) {
       document.getElementById("badge-modo-demo").hidden = false;
+      inicializarAyudaDemo();
     }
+    inicializarNavegacionRutasMouse();
     aplicarTextosEstaticos();
     inicializarMapa();
     renderTodo(true);
