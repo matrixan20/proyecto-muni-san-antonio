@@ -2,6 +2,7 @@
 
 Uso:
     python scripts/generar_multiidioma.py --idiomas en,pt
+    python scripts/generar_multiidioma.py --idiomas en,pt --solo-catalogo --forzar
     python scripts/generar_multiidioma.py --idiomas todos
     python scripts/generar_multiidioma.py --idiomas en --forzar
 
@@ -30,8 +31,7 @@ import time
 try:
     import edge_tts
 except ImportError:
-    print("ERROR: Falta 'edge-tts'. Instala con: pip install edge-tts", file=sys.stderr)
-    raise SystemExit(1)
+    edge_tts = None
 
 try:
     import requests
@@ -72,16 +72,26 @@ IDIOMAS_CONFIG = {
 GLOSARIO_PROTEGIDO = sorted(
     [
         "Parque de la Naturaleza El Piñeo",
+        "Enoturismo Chile",
         "Paseo Bellamar",
         "La Negra Ester",
         "Estero El Sauce",
+        "Chile Cultura",
+        "Querida Lima",
+        "San Francisco",
         "San Antonio",
         "Punta Panul",
         "Ojos de Mar",
         "Lo Gallardo",
         "Río Maipo",
+        "Barrancas",
+        "Pelancura",
+        "Cuncumén",
+        "Bellamar",
         "SERNATUR",
         "Llolleo",
+        "Ceviche",
+        "Leyda",
         "MUSA",
     ],
     key=len,
@@ -215,7 +225,396 @@ UI_CATALOGO_ES = {
     "label_idioma": "Idioma",
     "btn_instalar_app": "Instalar app",
     "aviso_sin_conexion": "Sin conexión · Estás viendo el catálogo guardado en este dispositivo",
+    "destacado": "Destacado",
+    "aria_filtros": "Filtros del catálogo",
+    "aria_bloques": "Bloques temáticos",
+    "aria_buscar": "Buscar prestador",
+    "aria_sector": "Filtrar por sector",
+    "aria_categoria": "Filtrar por categoría",
 }
+
+# Vocabulario base en espanol (claves normalizadas sin tildes y en minusculas)
+# para traducir horarios y medios de pago de forma determinista sin tocar horas numericas.
+HORARIOS_VOCAB_ES = {
+    "dias": {
+        "lunes": "Lunes",
+        "martes": "Martes",
+        "miercoles": "Miércoles",
+        "jueves": "Jueves",
+        "viernes": "Viernes",
+        "sabado": "Sábado",
+        "sabados": "Sábados",
+        "domingo": "Domingo",
+        "domingos": "Domingos",
+    },
+    "expresiones": {
+        "todos los dias": "Todos los días",
+        "previa reserva": "previa reserva",
+        "segun temporada": "según temporada",
+        "feriados": "feriados",
+        "festivos": "festivos",
+        "cerrado": "cerrado",
+        "verano": "verano",
+        "invierno": "invierno",
+        "hasta": "hasta",
+    },
+    "abreviaciones": {
+        "(d)": "(Dom)",
+        "(l a j)": "(Lun a Jue)",
+        "(j - s)": "(Jue - Sáb)",
+        "(l a s)": "(Lun a Sáb)",
+        "(v a s)": "(Vie a Sáb)",
+        "(v y s)": "(Vie y Sáb)",
+    },
+    "conectores": {
+        "a": "a",
+        "de": "de",
+        "y": "y",
+    },
+}
+
+PAGOS_VOCAB_ES = {
+    "frases": {
+        "todo medio de pago": "Todo medio de pago",
+        "tarjeta de debito": "Tarjeta de débito",
+        "tarjeta de credito": "Tarjeta de crédito",
+    },
+    "terminos": {
+        "todos": "Todo medio de pago",
+        "efectivo": "Efectivo",
+        "tarjetas": "Tarjetas",
+        "tarjeta": "Tarjeta",
+        "debito": "Débito",
+        "credito": "Crédito",
+        "transferencias": "Transferencias",
+        "transferencia": "Transferencia",
+    },
+    "alias": {
+        "efectiva": "efectivo",
+        "ejectivo": "efectivo",
+        "efectvio": "efectivo",
+        "tarjestas": "tarjetas",
+        "transfer": "transferencia",
+    },
+    "conector_y": "y",
+}
+
+# Diccionarios curados de alta precision para EN y PT (para el resto se traducen automaticamente)
+HORARIOS_VOCAB_CURADO = {
+    "en": {
+        "dias": {
+            "lunes": "Monday",
+            "martes": "Tuesday",
+            "miercoles": "Wednesday",
+            "jueves": "Thursday",
+            "viernes": "Friday",
+            "sabado": "Saturday",
+            "sabados": "Saturdays",
+            "domingo": "Sunday",
+            "domingos": "Sundays",
+        },
+        "expresiones": {
+            "todos los dias": "Every day",
+            "previa reserva": "by reservation",
+            "segun temporada": "seasonal",
+            "feriados": "holidays",
+            "festivos": "holidays",
+            "cerrado": "closed",
+            "verano": "summer",
+            "invierno": "winter",
+            "hasta": "until",
+        },
+        "abreviaciones": {
+            "(d)": "(Sun)",
+            "(l a j)": "(Mon to Thu)",
+            "(j - s)": "(Thu - Sat)",
+            "(l a s)": "(Mon to Sat)",
+            "(v a s)": "(Fri to Sat)",
+            "(v y s)": "(Fri & Sat)",
+        },
+        "conectores": {
+            "a": "to",
+            "de": "from",
+            "y": "and",
+        },
+    },
+    "pt": {
+        "dias": {
+            "lunes": "Segunda",
+            "martes": "Terça",
+            "miercoles": "Quarta",
+            "jueves": "Quinta",
+            "viernes": "Sexta",
+            "sabado": "Sábado",
+            "sabados": "Sábados",
+            "domingo": "Domingo",
+            "domingos": "Domingos",
+        },
+        "expresiones": {
+            "todos los dias": "Todos os dias",
+            "previa reserva": "mediante reserva",
+            "segun temporada": "conforme a temporada",
+            "feriados": "feriados",
+            "festivos": "feriados",
+            "cerrado": "fechado",
+            "verano": "verão",
+            "invierno": "inverno",
+            "hasta": "até",
+        },
+        "abreviaciones": {
+            "(d)": "(Dom)",
+            "(l a j)": "(Seg a Qui)",
+            "(j - s)": "(Qui - Sáb)",
+            "(l a s)": "(Seg a Sáb)",
+            "(v a s)": "(Sex a Sáb)",
+            "(v y s)": "(Sex e Sáb)",
+        },
+        "conectores": {
+            "a": "a",
+            "de": "das",
+            "y": "e",
+        },
+    },
+}
+
+PAGOS_VOCAB_CURADO = {
+    "en": {
+        "frases": {
+            "todo medio de pago": "All payment methods",
+            "tarjeta de debito": "Debit card",
+            "tarjeta de credito": "Credit card",
+        },
+        "terminos": {
+            "todos": "All payment methods",
+            "efectivo": "Cash",
+            "tarjetas": "Cards",
+            "tarjeta": "Card",
+            "debito": "Debit",
+            "credito": "Credit",
+            "transferencias": "Bank transfers",
+            "transferencia": "Bank transfer",
+        },
+        "alias": dict(PAGOS_VOCAB_ES["alias"]),
+        "conector_y": "and",
+    },
+    "pt": {
+        "frases": {
+            "todo medio de pago": "Todos os meios de pagamento",
+            "tarjeta de debito": "Cartão de débito",
+            "tarjeta de credito": "Cartão de crédito",
+        },
+        "terminos": {
+            "todos": "Todos os meios de pagamento",
+            "efectivo": "Dinheiro",
+            "tarjetas": "Cartões",
+            "tarjeta": "Cartão",
+            "debito": "Débito",
+            "credito": "Crédito",
+            "transferencias": "Transferências",
+            "transferencia": "Transferência",
+        },
+        "alias": dict(PAGOS_VOCAB_ES["alias"]),
+        "conector_y": "e",
+    },
+}
+
+# Ajustes puntuales de UI/subtipos/atributos/fichas en EN y PT para evitar traducciones literales imprecisas
+OVERRIDES_UI_CATALOGO = {
+    "en": {
+        "doc_title": "Tourist Services Catalog · San Antonio 2026-2027",
+        "alianzas": "Alliances: Enoturismo Chile · Chile Cultura",
+        "bloque_todos": "All",
+        "btn_limpiar": "Clear",
+        "btn_limpiar_filtros": "Clear filters",
+        "chip_ingles": "English spoken",
+        "btn_como_llegar": "Directions",
+        "destacado": "Featured",
+    },
+    "pt": {
+        "doc_title": "Catálogo de Serviços Turísticos · San Antonio 2026-2027",
+        "alianzas": "Alianças: Enoturismo Chile · Chile Cultura",
+        "meta_total": "{n} serviços verificados",
+        "bloque_todos": "Todos",
+        "mostrando_res": "Mostrando {visibles} de {total} serviços turísticos",
+        "actualizado_al": "Atualizado em {fecha}",
+        "btn_limpiar_filtros": "Limpar filtros",
+        "btn_como_llegar": "Como chegar",
+        "chip_ingles": "Atendimento em inglês",
+        "aria_buscar": "Buscar serviço",
+        "destacado": "Destaque",
+    },
+}
+
+OVERRIDES_SUBTIPOS_CATALOGO = {
+    "en": {
+        "Food Truck": "Food Truck",
+        "Comida al Paso": "Grab-and-Go Food",
+    },
+    "pt": {
+        "Food Truck": "Food Truck",
+        "Fuente de Soda": "Lanchonete tradicional",
+        "Comida al Paso": "Comida rápida / para viagem",
+    },
+}
+
+OVERRIDES_ATRIBUTOS_CATALOGO = {
+    "en": {
+        "Accesibilidad silla de ruedas (una habitación acondicionada)": "Wheelchair accessibility (one accessible room)",
+        "Lengua de señas": "Sign language",
+        "Once/Cena": "Afternoon tea / Dinner",
+        "Once/Cena (bajo acuerdo)": "Afternoon tea / Dinner (by arrangement)",
+    },
+    "pt": {
+        "Accesibilidad silla de ruedas (una habitación acondicionada)": "Acessibilidade para cadeiras de rodas (um quarto adaptado)",
+        "Lengua de señas": "Língua de sinais",
+        "Once/Cena": "Café da tarde / Jantar",
+        "Once/Cena (bajo acuerdo)": "Café da tarde / Jantar (sob acordo)",
+    },
+}
+
+OVERRIDES_TEXTOS_FICHAS = {
+    "en": {
+        "comida peruana": "Peruvian cuisine",
+        "Comida Peruana": "Peruvian cuisine",
+        "Ceviche, lomo salteado,parihuelas": "Ceviche, lomo saltado, parihuela seafood soup",
+        "Filete Querida Lima": "Querida Lima Fillet",
+        "Merluza y reineta": "Hake and pomfret (reineta)",
+        "Merluza con agregado y Palilas Marinas": "Hake with sides and Paila Marina seafood soup",
+        "Merluza y Paila marina": "Hake and Paila Marina",
+        "Paila marina y congrio": "Paila Marina seafood soup and conger eel",
+        "Pescado Frito y paila marina": "Fried fish and Paila Marina seafood soup",
+        "completos": "Chilean hot dogs (completos)",
+        "pabellon": "Pabellón criollo",
+        "Recuerdos": "Souvenirs",
+        "Colágeno hidrolizado y masaje champi": "Hydrolyzed collagen and Champi head massage",
+        "pescado frito - carnes al jugo": "Fried fish · braised beef in gravy",
+        "Pizza a la piedra": "Stone-baked pizza",
+        "comida al paso": "Grab-and-go food",
+        "Comida al paso": "Grab-and-go food",
+        "Comida al Paso": "Grab-and-go food",
+        "Tejidos": "Knitted crafts",
+        "Canta Vientos": "Wind chimes",
+        "Aros y cuarsos": "Earrings and quartz",
+        "Comida marina": "Seafood",
+        "Comida rapida": "Fast food",
+        "Comida rápida": "Fast food",
+        "comida rapida": "Fast food",
+        "comida rápida": "Fast food",
+        "Comida tradicional china": "Traditional Chinese cuisine",
+        "comida asiática": "Asian cuisine",
+        "comida cacera": "Homemade food",
+        "comida casera": "Homemade food",
+        "comida tradicional": "Traditional food",
+        "Comida vegana": "Vegan food",
+        "Productors marinos": "Seafood",
+        "Super desafío": "Super challenge",
+    },
+    "pt": {
+        "comida peruana": "Culinária peruana",
+        "Comida Peruana": "Culinária peruana",
+        "Ceviche, lomo salteado,parihuelas": "Ceviche, lomo saltado, parihuela",
+        "Filete Querida Lima": "Filé Querida Lima",
+        "Merluza y reineta": "Pescada e peixe-reineta",
+        "Merluza con agregado y Palilas Marinas": "Pescada com acompanhamento e Paila Marina",
+        "Merluza y Paila marina": "Pescada e Paila Marina",
+        "Paila marina y congrio": "Paila Marina e congro",
+        "Pescado Frito y paila marina": "Peixe frito e Paila Marina",
+        "completos": "Cachorro-quente chileno (completos)",
+        "pabellon": "Pabellón criollo",
+        "Recuerdos": "Lembranças (souvenirs)",
+        "Colágeno hidrolizado y masaje champi": "Colágeno hidrolisado e massagem Champi",
+        "pescado frito - carnes al jugo": "Peixe frito · carne ao molho",
+        "Salteados, curry y veggies": "Salteados, curry e opções vegetarianas",
+        "Padthai": "Pad Thai",
+        "Pizza a la piedra": "Pizza assada na pedra",
+        "comida al paso": "Comida rápida / para viagem",
+        "Comida al paso": "Comida rápida / para viagem",
+        "Comida al Paso": "Comida rápida / para viagem",
+        "Tejidos": "Tricô e artesanato têxtil",
+        "Canta Vientos": "Sinos de vento",
+        "Aros y cuarsos": "Brincos e quartzo",
+        "Comida marina": "Frutos do mar",
+        "Comida rapida": "Comida rápida",
+        "Comida rápida": "Comida rápida",
+        "comida rapida": "Comida rápida",
+        "comida rápida": "Comida rápida",
+        "Comida tradicional china": "Culinária tradicional chinesa",
+        "comida asiática": "Culinária asiática",
+        "comida cacera": "Comida caseira",
+        "comida casera": "Comida caseira",
+        "comida tradicional": "Comida tradicional",
+        "Comida vegana": "Comida vegana",
+        "Productors marinos": "Frutos do mar",
+        "Super desafío": "Super desafio",
+    },
+}
+
+# Correcciones SOLO sobre la entrada temporal enviada al traductor (jamás altera el dato ES)
+CORRECCIONES_ENTRADA_TR = [
+    (r"\bComida\s+[Cc]acera\b", "Comida casera"),
+    (r"\bcomida\s+cacera\b", "comida casera"),
+    (r"\bCad[eé]\b", "Café"),
+    (r"\bHambueguesas\s+caceras\b", "Hamburguesas caseras"),
+    (r"\bHamguerguesas\b", "Hamburguesas"),
+    (r"\bPalilas\s+Marinas\b", "Pailas marinas"),
+    (r"\bcuarsos\b", "cuarzos"),
+    (r"\bProductors\s+marinos\b", "Productos marinos"),
+    (r"\bProductor\s+del\s+Mar\b", "Productos del mar"),
+    (r"\ba\s+las\s+brazas\b", "a las brasas"),
+    (r"\bLondinence\b", "Estilo londinense"),
+    (r"\blomo\s+salteado\s*,\s*parihuelas\b", "lomo saltado, parihuela"),
+    (r"\bPadthai\b", "Pad Thai"),
+    (r"\bCanta\s+Vientos\b", "Carillones de viento"),
+    (r"\bColaciones\b", "Menús del día"),
+    (r"\bcolaciones\b", "menús del día"),
+    (r"\bCarta\b", "Menú a la carta"),
+]
+
+
+def normalizar_entrada_traduccion(texto: str) -> str:
+    res = texto
+    for patron, reemplazo in CORRECCIONES_ENTRADA_TR:
+        res = re.sub(patron, reemplazo, res)
+    return res
+
+
+def dividir_descripcion_ficha(desc: str) -> list[str]:
+    """Extrae los fragmentos descriptivos traducibles de una ficha separando 'Destacado:'."""
+    limpio = str(desc or "").strip()
+    if not limpio:
+        return []
+    m = re.match(r"^(.*?)\s*\|\s*Destacado:\s*(.+)$", limpio, flags=re.IGNORECASE)
+    if m:
+        partes = [p.strip() for p in (m.group(1), m.group(2)) if p.strip()]
+        return partes
+    m2 = re.match(r"^Destacado:\s*(.+)$", limpio, flags=re.IGNORECASE)
+    if m2:
+        val = m2.group(1).strip()
+        return [val] if val else []
+    return [limpio]
+
+
+def construir_vocab_horarios(lang: str, tr: TraductorGoogle, cache: dict[str, str]) -> dict:
+    if lang in HORARIOS_VOCAB_CURADO:
+        return HORARIOS_VOCAB_CURADO[lang]
+    return {
+        "dias": traducir_diccionario(tr, HORARIOS_VOCAB_ES["dias"], cache),
+        "expresiones": traducir_diccionario(tr, HORARIOS_VOCAB_ES["expresiones"], cache),
+        "abreviaciones": traducir_diccionario(tr, HORARIOS_VOCAB_ES["abreviaciones"], cache),
+        "conectores": traducir_diccionario(tr, HORARIOS_VOCAB_ES["conectores"], cache),
+    }
+
+
+def construir_vocab_pagos(lang: str, tr: TraductorGoogle, cache: dict[str, str]) -> dict:
+    if lang in PAGOS_VOCAB_CURADO:
+        return PAGOS_VOCAB_CURADO[lang]
+    conector_y = traducir_diccionario(tr, {"y": "y"}, cache)["y"]
+    return {
+        "frases": traducir_diccionario(tr, PAGOS_VOCAB_ES["frases"], cache),
+        "terminos": traducir_diccionario(tr, PAGOS_VOCAB_ES["terminos"], cache),
+        "alias": dict(PAGOS_VOCAB_ES["alias"]),
+        "conector_y": conector_y,
+    }
 
 
 def localizar_ffmpeg() -> str:
@@ -518,11 +917,35 @@ def generar_json_catalogo(lang: str, prestadores: list[dict], forzar: bool) -> d
 
     print(f"  [TRADUCIENDO]  catalogo_{lang}.json ({cfg['nombre']})...", flush=True)
     ui_tr = traducir_diccionario(tr, UI_CATALOGO_ES, cache)
+    for k_ov, v_ov in OVERRIDES_UI_CATALOGO.get(lang, {}).items():
+        ui_tr[k_ov] = v_ov
 
     bloques_unicos = sorted({p.get("bloque_nombre", "") for p in prestadores if p.get("bloque_nombre")})
     rubros_unicos = sorted({p.get("rubro", "") for p in prestadores if p.get("rubro")})
     subtipos_unicos = sorted({p.get("subtipo", "") for p in prestadores if p.get("subtipo")})
     atributos_unicos = sorted({a for p in prestadores for a in (p.get("atributos") or []) if a})
+
+    # Extraer textos unicos de especialidad / destacados / descripcion de los prestadores publicos
+    fragmentos_fichas: dict[str, str] = {}
+    for p in prestadores:
+        for frag in dividir_descripcion_ficha(p.get("descripcion") or ""):
+            if frag not in fragmentos_fichas:
+                fragmentos_fichas[frag] = normalizar_entrada_traduccion(frag)
+
+    textos_fichas_tr = traducir_diccionario(tr, dict(sorted(fragmentos_fichas.items())), cache)
+    for k_ov, v_ov in OVERRIDES_TEXTOS_FICHAS.get(lang, {}).items():
+        if k_ov in textos_fichas_tr:
+            textos_fichas_tr[k_ov] = v_ov
+
+    subtipos_tr = traducir_diccionario(tr, {k: k for k in subtipos_unicos}, cache)
+    for k_ov, v_ov in OVERRIDES_SUBTIPOS_CATALOGO.get(lang, {}).items():
+        if k_ov in subtipos_tr:
+            subtipos_tr[k_ov] = v_ov
+
+    atributos_tr = traducir_diccionario(tr, {k: k for k in atributos_unicos}, cache)
+    for k_ov, v_ov in OVERRIDES_ATRIBUTOS_CATALOGO.get(lang, {}).items():
+        if k_ov in atributos_tr:
+            atributos_tr[k_ov] = v_ov
 
     payload = {
         "lang": lang,
@@ -530,8 +953,11 @@ def generar_json_catalogo(lang: str, prestadores: list[dict], forzar: bool) -> d
         "ui": ui_tr,
         "bloques": traducir_diccionario(tr, {k: k for k in bloques_unicos}, cache),
         "rubros": traducir_diccionario(tr, {k: k for k in rubros_unicos}, cache),
-        "subtipos": traducir_diccionario(tr, {k: k for k in subtipos_unicos}, cache),
-        "atributos": traducir_diccionario(tr, {k: k for k in atributos_unicos}, cache),
+        "subtipos": subtipos_tr,
+        "atributos": atributos_tr,
+        "horarios_vocab": construir_vocab_horarios(lang, tr, cache),
+        "pagos_vocab": construir_vocab_pagos(lang, tr, cache),
+        "textos_fichas": textos_fichas_tr,
     }
     guardar_json_atomico(destino, payload)
     print(f"  [OK JSON]      {destino.relative_to(ROOT).as_posix()} ({destino.stat().st_size:,} bytes)", flush=True)
@@ -668,26 +1094,53 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Regenera JSONs y archivos .mp3 aunque ya existan.",
     )
+    parser.add_argument(
+        "--solo-catalogo",
+        action="store_true",
+        help="Actualiza unicamente web/i18n/catalogo_<lang>.json sin tocar rutas ni sintetizar .mp3.",
+    )
+    parser.add_argument(
+        "--sin-audios",
+        action="store_true",
+        help="Actualiza los JSON de traduccion sin volver a sintetizar los archivos .mp3.",
+    )
     args = parser.parse_args(argv)
 
     idiomas = parsear_idiomas(args.idiomas)
-    ffmpeg_exe = localizar_ffmpeg()
-    rutas_es = leer_rutas_js(RUTAS_JS_PATH)
+    generar_audios = not (args.solo_catalogo or args.sin_audios)
+    ffmpeg_exe = None
+    if generar_audios:
+        if edge_tts is None:
+            print("ERROR: Falta 'edge-tts'. Instala con: pip install edge-tts", file=sys.stderr)
+            return 1
+        ffmpeg_exe = localizar_ffmpeg()
+
+    rutas_es = [] if args.solo_catalogo else leer_rutas_js(RUTAS_JS_PATH)
     prestadores = extraer_prestadores_publicos_desde_index(INDEX_HTML_PATH)
 
     t0 = time.perf_counter()
     for lang in idiomas:
         t_lang = time.perf_counter()
         print(f"\n=== Idioma: {lang.upper()} ({IDIOMAS_CONFIG[lang]['nombre']}) ===", flush=True)
+        if args.solo_catalogo:
+            generar_json_catalogo(lang, prestadores, args.forzar)
+            dt = time.perf_counter() - t_lang
+            print(f"Resumen {lang.upper()}: catalogo actualizado sin tocar audios | tiempo={dt:.1f}s", flush=True)
+            continue
+
         rutas_i18n = generar_json_rutas(lang, rutas_es, args.forzar)
         generar_json_catalogo(lang, prestadores, args.forzar)
-        gen, omi, total_b = asyncio.run(generar_audios_idioma(lang, rutas_i18n, ffmpeg_exe, args.forzar))
-        dt = time.perf_counter() - t_lang
-        print(
-            f"Resumen {lang.upper()}: {gen} audios generados, {omi} omitidos | "
-            f"peso={total_b/(1024*1024):.2f} MB | tiempo={dt:.1f}s",
-            flush=True,
-        )
+        if generar_audios and ffmpeg_exe:
+            gen, omi, total_b = asyncio.run(generar_audios_idioma(lang, rutas_i18n, ffmpeg_exe, args.forzar))
+            dt = time.perf_counter() - t_lang
+            print(
+                f"Resumen {lang.upper()}: {gen} audios generados, {omi} omitidos | "
+                f"peso={total_b/(1024*1024):.2f} MB | tiempo={dt:.1f}s",
+                flush=True,
+            )
+        else:
+            dt = time.perf_counter() - t_lang
+            print(f"Resumen {lang.upper()}: JSONs actualizados sin sintetizar audios | tiempo={dt:.1f}s", flush=True)
 
     disponibles = actualizar_manifiesto_idiomas()
     print(

@@ -370,13 +370,16 @@ def generar_html(items):
       font-size: 0.8125rem;
       font-weight: 600;
       color: var(--blanco);
-      background: rgba(254, 254, 254, 0.14);
-      border: 1px solid rgba(254, 254, 254, 0.30);
+      background: #354B82;
+      border: 1px solid rgba(254, 254, 254, 0.34);
       padding: 6px 12px;
       border-radius: 8px;
-      transition: background-color 150ms ease;
+      transition: background-color 150ms ease, border-color 150ms ease;
     }}
-    .nav-enlace:hover {{ background: rgba(254, 254, 254, 0.24); }}
+    .nav-enlace:hover {{
+      background: #2C3F6E;
+      border-color: rgba(254, 254, 254, 0.55);
+    }}
     .nav-enlace:focus-visible {{ outline: 2px solid var(--amarillo-inst); outline-offset: 2px; }}
     .hero-acciones {{
       display: inline-flex;
@@ -908,7 +911,7 @@ def generar_html(items):
   </div>
 
   <main id="contenido-principal">
-    <section class="panel-filtros" aria-label="Filtros del catálogo">
+    <section class="panel-filtros" id="panel-filtros" aria-label="Filtros del catálogo">
       <div class="tabs-bloques" id="tabs-bloques" role="tablist" aria-label="Bloques temáticos"></div>
 
       <div class="controles-grid">
@@ -1003,7 +1006,13 @@ def generar_html(items):
       footer_cta_2: "Acércate a la Oficina de Turismo Municipal para integrarte al catastro oficial.",
       label_idioma: "Idioma",
       btn_instalar_app: "Instalar app",
-      aviso_sin_conexion: "Sin conexión · Estás viendo el catálogo guardado en este dispositivo"
+      aviso_sin_conexion: "Sin conexión · Estás viendo el catálogo guardado en este dispositivo",
+      destacado: "Destacado",
+      aria_filtros: "Filtros del catálogo",
+      aria_bloques: "Bloques temáticos",
+      aria_buscar: "Buscar prestador",
+      aria_sector: "Filtrar por sector",
+      aria_categoria: "Filtrar por categoría"
     }};
     const i18nCache = {{}};
     let i18nActual = null;
@@ -1029,6 +1038,116 @@ def generar_html(items):
     function trSubtipoORubro(p) {{
       if (p.subtipo) return trMapa("subtipos", p.subtipo);
       return trMapa("rubros", p.rubro);
+    }}
+
+    function trTextoFicha(valor) {{
+      const limpio = String(valor ?? "").trim();
+      if (!limpio) return "";
+      if (!i18nActual || estado.lang === "es") return limpio;
+      const mapa = i18nActual.textos_fichas;
+      if (!mapa) return limpio;
+      if (mapa[limpio]) return mapa[limpio];
+      const claveNorm = norm(limpio);
+      const matchKey = Object.keys(mapa).find(k => norm(k) === claveNorm);
+      return matchKey ? mapa[matchKey] : limpio;
+    }}
+
+    function trDescripcion(desc) {{
+      const limpio = String(desc ?? "").trim();
+      if (!limpio) return "";
+      if (!i18nActual || estado.lang === "es") return limpio;
+      const etiqDest = t("destacado") || "Destacado";
+      const m = limpio.match(/^(.*?)\\s*\\|\\s*Destacado:\\s*(.+)$/i);
+      if (m) {{
+        const esp = trTextoFicha(m[1]);
+        const dest = trTextoFicha(m[2]);
+        return `${{esp}} | ${{etiqDest}}: ${{dest}}`;
+      }}
+      const mSolo = limpio.match(/^Destacado:\\s*(.+)$/i);
+      if (mSolo) {{
+        return `${{etiqDest}}: ${{trTextoFicha(mSolo[1])}}`;
+      }}
+      return trTextoFicha(limpio);
+    }}
+
+    function escaparRegex(s) {{
+      return s.replace(/[.*+?^${{}}()|[\\]\\\\]/g, "\\\\$&");
+    }}
+
+    function patronSinTildes(clave) {{
+      const mapa = {{
+        a: "[aáAÁ]", e: "[eéEÉ]", i: "[iíIÍ]", o: "[oóOÓ]", u: "[uúüUÚÜ]", n: "[nñNÑ]"
+      }};
+      return clave.split("").map(ch => mapa[ch] || escaparRegex(ch)).join("");
+    }}
+
+    function reemplazarVocabUnaPasada(texto, mapaEntradas) {{
+      const ordenadas = Object.entries(mapaEntradas)
+        .filter(([, v]) => Boolean(v))
+        .sort((a, b) => b[0].length - a[0].length);
+      if (!ordenadas.length) return texto;
+      const lookup = new Map(ordenadas.map(([k, v]) => [norm(k), v]));
+      const patron = ordenadas.map(([k]) => patronSinTildes(k)).join("|");
+      const re = new RegExp("(^|[^\\\\p{{L}}])(" + patron + ")(?=$|[^\\\\p{{L}}])", "giu");
+      return texto.replace(re, (completo, pre, match) => {{
+        const trad = lookup.get(norm(match));
+        return trad ? pre + trad : completo;
+      }});
+    }}
+
+    function trHorario(horario) {{
+      const orig = String(horario ?? "");
+      if (!orig || !i18nActual || estado.lang === "es" || !i18nActual.horarios_vocab) return orig;
+      const vocab = i18nActual.horarios_vocab;
+      let res = orig;
+
+      // 1. Abreviaciones entre parentesis como (D), (L a J), ( V y S)
+      if (vocab.abreviaciones) {{
+        res = res.replace(/\\(([^)]+)\\)/g, (completo, interno) => {{
+          const clave = "(" + norm(interno).replace(/\\s+/g, " ").trim() + ")";
+          return vocab.abreviaciones[clave] || completo;
+        }});
+      }}
+
+      // 2. Expresiones multipalabra y dias en una sola pasada (sin re-traducir reemplazos ni tocar horas)
+      const mapaHor = Object.assign({{}}, vocab.expresiones || {{}}, vocab.dias || {{}});
+      res = reemplazarVocabUnaPasada(res, mapaHor);
+
+      // 3. Conectores contextuales (sin tocar "a.m." ni numeros)
+      const con = vocab.conectores || {{}};
+      if (con.a && con.a !== "a") {{
+        res = res.replace(/(\\s)a(\\s)/gi, (_, p1, p2) => p1 + con.a + p2);
+      }}
+      if (con.de && con.de !== "de") {{
+        res = res.replace(/(\\s)de(?=\\s+\\d)/gi, (_, p1) => p1 + con.de);
+      }}
+      if (con.y && con.y !== "y") {{
+        res = res.replace(/(\\s)y(\\s)/gi, (_, p1, p2) => p1 + con.y + p2);
+      }}
+      return res;
+    }}
+
+    function trPagos(pagos) {{
+      const orig = String(pagos ?? "");
+      if (!orig || !i18nActual || estado.lang === "es" || !i18nActual.pagos_vocab) return orig;
+      const vocab = i18nActual.pagos_vocab;
+      let res = orig.trim();
+
+      const mapaCompleto = Object.assign({{}}, vocab.frases || {{}}, vocab.terminos || {{}});
+      for (const [aliasKey, canonKey] of Object.entries(vocab.alias || {{}})) {{
+        if (mapaCompleto[canonKey]) {{
+          mapaCompleto[aliasKey] = mapaCompleto[canonKey];
+        }}
+      }}
+
+      // Reemplazo en una sola pasada Unicode (evita re-traducir "Bank transfer" o "Transferência")
+      res = reemplazarVocabUnaPasada(res, mapaCompleto);
+      if (vocab.conector_y && vocab.conector_y !== "y") {{
+        res = res.replace(/(\\s)y(\\s)/gi, (_, p1, p2) => p1 + vocab.conector_y + p2);
+      }}
+      // Normalizar espacios alrededor de comas
+      res = res.replace(/\\s+,/g, ",").replace(/\\s{{2,}}/g, " ").trim();
+      return res;
     }}
 
     function leerIdiomaGuardado() {{
@@ -1179,7 +1298,9 @@ def generar_html(items):
         if (qNorm) {{
           const texto = norm([
             p.nombre, p.rubro, p.subtipo, trMapa("rubros", p.rubro), trMapa("subtipos", p.subtipo),
-            p.sector, p.direccion, p.descripcion, p.pagos,
+            p.sector, p.direccion, p.descripcion, trDescripcion(p.descripcion),
+            p.horario, trHorario(p.horario),
+            p.pagos, trPagos(p.pagos),
             (p.atributos || []).join(" "),
             (p.atributos || []).map(a => trMapa("atributos", a)).join(" ")
           ].join(" "));
@@ -1227,13 +1348,13 @@ def generar_html(items):
             </div>
             <h2>${{esc(p.nombre)}}</h2>
             <div class="subtipo">${{esc(trSubtipoORubro(p))}}</div>
-            ${{p.descripcion ? `<p class="desc">${{esc(p.descripcion)}}</p>` : ''}}
+            ${{p.descripcion ? `<p class="desc">${{esc(trDescripcion(p.descripcion))}}</p>` : ''}}
 
             <ul class="datos-lista">
               ${{ubicacion ? `<li><span class="ico">${{ICONOS.pin}}</span><span class="dato-txt">${{esc(ubicacion)}}</span></li>` : ''}}
-              ${{p.horario ? `<li><span class="ico">${{ICONOS.clock}}</span><span class="dato-txt">${{esc(p.horario)}}</span></li>` : ''}}
+              ${{p.horario ? `<li><span class="ico">${{ICONOS.clock}}</span><span class="dato-txt">${{esc(trHorario(p.horario))}}</span></li>` : ''}}
               ${{p.telefonos && p.telefonos.length ? `<li><span class="ico">${{ICONOS.phone}}</span><span class="dato-txt">${{esc(p.telefonos.join(" / "))}}</span></li>` : ''}}
-              ${{p.pagos ? `<li><span class="ico">${{ICONOS.card}}</span><span class="dato-txt">${{esc(p.pagos)}}</span></li>` : ''}}
+              ${{p.pagos ? `<li><span class="ico">${{ICONOS.card}}</span><span class="dato-txt">${{esc(trPagos(p.pagos))}}</span></li>` : ''}}
               ${{p.correo ? `<li><span class="ico">${{ICONOS.mail}}</span><span class="dato-txt">${{esc(p.correo)}}</span></li>` : ''}}
             </ul>
             ${{attrsHtml ? `<div class="tags-atributos">${{attrsHtml}}</div>` : ''}}
@@ -1336,7 +1457,18 @@ def generar_html(items):
       setTxt("aviso-offline", "aviso_sin_conexion");
 
       const busc = document.getElementById("buscador");
-      if (busc) busc.placeholder = t("placeholder_buscar");
+      if (busc) {{
+        busc.placeholder = t("placeholder_buscar");
+        busc.setAttribute("aria-label", t("aria_buscar"));
+      }}
+      const setAria = (id, key) => {{
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("aria-label", t(key));
+      }};
+      setAria("panel-filtros", "aria_filtros");
+      setAria("tabs-bloques", "aria_bloques");
+      setAria("filtro-sector", "aria_sector");
+      setAria("filtro-subtipo", "aria_categoria");
 
       const mapaChips = {{
         accesible: "chip_accesible",
