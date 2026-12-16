@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "web/**"
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -42,6 +43,7 @@ jobs:
           cp web/sw.js _site/sw.js
           cp -r web/icons _site/icons
           cp -r web/audios _site/audios
+          find _site/audios -type f -name "*.md" -delete
           if [ -d "web/i18n" ]; then
             cp -r web/i18n _site/i18n
           fi
