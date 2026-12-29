@@ -46,20 +46,19 @@ PALETA = {
 # ================= FUENTE UNICA DE DATOS (PDF + VIDEO TUTORIAL) =================
 GUIA_METADATA = {
     "titulo": "Manual Visual de Operación",
-    "subtitulo": "Guía práctica para actualizar el catálogo y las rutas audioguiadas sin usar VS Code ni terminal",
+    "subtitulo": "Guía práctica para actualizar y publicar el catálogo y las rutas con doble clic, sin usar VS Code",
     "kicker": "OFICINA DE TURISMO · ILUSTRE MUNICIPALIDAD DE SAN ANTONIO · 2026-2027",
     "concepto": "Herencia costera y memoria del litoral",
     "guion_intro": (
         "Hola equipo de Turismo San Antonio. "
-        "En dos minutos veremos cómo actualizar el catálogo y las rutas audioguiadas dos mil veintiséis, dos mil veintisiete, "
-        "sin usar Visual Studio Code."
+        "En dos minutos veremos cómo actualizar y publicar el catálogo y las rutas audioguiadas dos mil veintiséis, dos mil veintisiete, "
+        "con doble clic y sin entrar a GitHub."
     ),
     "enlaces": [
         ("Catálogo público de prestadores", "https://matrixan20.github.io/proyecto-muni-san-antonio/"),
         ("Rutas audioguiadas públicas", "https://matrixan20.github.io/proyecto-muni-san-antonio/rutas.html"),
         ("Modo demostración (reuniones)", "https://matrixan20.github.io/proyecto-muni-san-antonio/rutas.html?demo=1"),
         ("Editor interno de rutas (oficina)", "https://matrixan20.github.io/proyecto-muni-san-antonio/editor_rutas.html"),
-        ("Repositorio oficial en GitHub", "https://github.com/matrixan20/proyecto-muni-san-antonio"),
     ],
 }
 
@@ -68,7 +67,7 @@ FLUJO_CATALOGO_EXCEL = {
     "subtitulo": "Sigue estos cuatro pasos cada vez que ingreses o modifiques prestadores en el catastro.",
     "guion_video": (
         "Para actualizar el catálogo: edita el Excel local, guárdalo y ciérralo. "
-        "Haz doble clic en ACTUALIZAR_CATALOGO.bat, revisa en VER_WEB_LOCAL.bat y sube solo index punto html a GitHub."
+        "Haz doble clic en ACTUALIZAR_CATALOGO.bat, revisa en VER_WEB_LOCAL.bat y publica con doble clic en PUBLICAR_WEB.bat."
     ),
     "pasos": [
         {
@@ -89,54 +88,54 @@ FLUJO_CATALOGO_EXCEL = {
             "num": "3",
             "color": "#16B7CB",
             "color_txt": "#111827",
-            "titulo": "Doble clic en el actualizador",
-            "detalle": "Ejecuta ACTUALIZAR_CATALOGO.bat y espera el aviso de cierre sin errores.",
+            "titulo": "Doble clic al actualizador",
+            "detalle": "Abre ACTUALIZAR_CATALOGO.bat y espera el aviso de cierre sin errores.",
         },
         {
             "num": "4",
             "color": "#ADCC54",
             "color_txt": "#111827",
-            "titulo": "Revisar y subir web/index.html",
-            "detalle": "Abre VER_WEB_LOCAL.bat para verificar y sube solo web/index.html a GitHub.",
+            "titulo": "Revisar y publicar (1 clic)",
+            "detalle": "Revisa en VER_WEB_LOCAL.bat y publica con doble clic en PUBLICAR_WEB.bat.",
         },
     ],
 }
 
-FLUJO_GITHUB_WEB = {
-    "titulo": "Flujo 2 · Publicar en GitHub Web sin VS Code",
-    "subtitulo": "Procedimiento único para publicar web/index.html o web/rutas_datos.js directo desde el navegador.",
+FLUJO_PUBLICAR_WEB = {
+    "titulo": "Flujo 2 · Publicar en la Web Oficial con PUBLICAR_WEB.bat",
+    "subtitulo": "Procedimiento único de doble clic para publicar catálogo, rutas o audios con protección automática.",
     "guion_video": (
-        "Publicar desde el navegador es simple: entra a la carpeta web en GitHub, pulsa Add file, luego Upload files, "
-        "arrastra tu archivo y confirma con Commit changes. En uno a dos minutos se actualiza el sitio."
+        "Publicar es un solo doble clic en PUBLICAR_WEB.bat: detecta y valida tus rutas descargadas, "
+        "verifica que no existan choques con otro equipo ni datos privados, y al escribir SÍ actualiza el sitio en uno a dos minutos."
     ),
     "pasos": [
         {
             "num": "1",
             "color": "#4C67A7",
             "color_txt": "#FEFEFE",
-            "titulo": "Abrir carpeta web/",
-            "detalle": "Ingresa al repositorio en GitHub y entra en la carpeta web/.",
+            "titulo": "Doble clic al publicador",
+            "detalle": "Abre PUBLICAR_WEB.bat en la carpeta del proyecto (o responde S al finalizar el actualizador).",
         },
         {
             "num": "2",
             "color": "#16B7CB",
             "color_txt": "#111827",
-            "titulo": "Presionar Add file",
-            "detalle": "En la esquina superior derecha de la lista de archivos, pulsa Add file.",
+            "titulo": "Carga y validación",
+            "detalle": "Detecta rutas_datos.js en Descargas, respalda la versión previa y bloquea datos privados.",
         },
         {
             "num": "3",
             "color": "#F49935",
             "color_txt": "#111827",
-            "titulo": "Upload files",
-            "detalle": "Arrastra el archivo rutas_datos.js o index.html descargado o actualizado.",
+            "titulo": "Control anti-choques",
+            "detalle": "Si otro PC editó otro archivo los une solos; si editó el mismo, detiene sin sobrescribir.",
         },
         {
             "num": "4",
             "color": "#ADCC54",
             "color_txt": "#111827",
-            "titulo": "Commit changes",
-            "detalle": "Escribe una nota breve, guarda y espera 1 a 2 minutos a que actualice el sitio.",
+            "titulo": "Escribir SI y listo",
+            "detalle": "Revisa el resumen en pantalla, escribe SI y presiona Enter. En 1 a 2 minutos se ve en línea.",
         },
     ],
 }
@@ -147,7 +146,7 @@ LAMINAS_CAPTURAS = [
         "pagina_kicker": "SECCIÓN 1 · CATÁLOGO DIGITAL DE PRESTADORES",
         "titulo": "Revisión visual del Catálogo Público (web/index.html)",
         "titulo_video": "Revisión del Catálogo Público (web/index.html)",
-        "intro": "Al abrir VER_WEB_LOCAL.bat (http://localhost:8000/index.html), verifica estos tres elementos antes de publicar web/index.html en GitHub.",
+        "intro": "Al abrir VER_WEB_LOCAL.bat (http://localhost:8000/index.html), verifica estos tres elementos antes de publicar con PUBLICAR_WEB.bat.",
         "guion_video": (
             "Al revisar el catálogo público, verifica tres cosas: el selector de idioma arriba a la derecha, "
             "el buscador y filtros por rubro o sector, y el acceso directo a las rutas audioguiadas."
@@ -191,7 +190,7 @@ LAMINAS_CAPTURAS = [
         "pagina_kicker": "SECCIÓN 2 · EDITOR INTERNO DE RUTAS (NAVEGADOR)",
         "titulo": "Cómo ajustar circuitos y trazados (editor_rutas.html)",
         "titulo_video": "Editar circuitos y trazados (editor_rutas.html)",
-        "intro": "El editor guarda cambios como borrador en tu navegador y no altera el sitio público hasta que subas el archivo descargado a GitHub.",
+        "intro": "El editor guarda cambios como borrador en tu navegador y no altera el sitio público hasta que publiques con PUBLICAR_WEB.bat.",
         "guion_video": (
             "En el editor de rutas elige un circuito, arrastra los pines o activa Trazo libre para ajustar puntos amarillos. "
             "Al terminar pulsa Descargar rutas_datos punto js; el borrador vive solo en tu navegador."
@@ -233,7 +232,7 @@ LAMINAS_CAPTURAS = [
                 "color": "#FEEE00",
                 "color_txt": "#111827",
                 "titulo": "Descargar rutas_datos.js",
-                "detalle": "Exporta el archivo final preservando audios, relatos y el desvío opcional 3b, listo para subir a GitHub.",
+                "detalle": "Exporta el archivo final preservando audios, relatos y el desvío opcional 3b; luego ejecuta PUBLICAR_WEB.bat.",
                 "boxes": ["btn_descargar"],
                 "circle": (1162, 186),
                 "targets": [("btn_descargar", "bottom_center")],
@@ -267,7 +266,7 @@ LAMINAS_CAPTURAS = [
                 "color": "#16B7CB",
                 "color_txt": "#111827",
                 "titulo": "Botón Ayuda rápida en la barra superior",
-                "detalle": "Muestra en cuatro pasos simples cómo editar pines, usar Trazo libre, descargar rutas_datos.js y subirlo a GitHub.",
+                "detalle": "Muestra en cuatro pasos simples cómo editar pines, usar Trazo libre, descargar rutas_datos.js y publicar con PUBLICAR_WEB.bat.",
                 "boxes": ["btn_ayuda"],
                 "circle": (882, 196),
                 "targets": [("btn_ayuda", "bottom_center")],
@@ -277,7 +276,7 @@ LAMINAS_CAPTURAS = [
     {
         "id": "03b_nueva_ruta_modal",
         "pagina_kicker": "SECCIÓN 2 · CREAR UNA NUEVA RUTA (PASO 2)",
-        "titulo": "Paso 2: Completar formulario y publicar en GitHub Web",
+        "titulo": "Paso 2: Completar formulario y publicar con PUBLICAR_WEB.bat",
         "titulo_video": "Paso 2: Completar datos de la nueva ruta",
         "intro": "Al guardar el formulario se genera automáticamente el identificador de la ruta y se abre en Trazo libre para sumar y arrastrar paradas.",
         "guion_video": (
@@ -376,14 +375,14 @@ LAMINAS_CAPTURAS = [
 ]
 
 REGLAS_PRIVACIDAD = [
-    "NUNCA subir a GitHub archivos .xlsx, .csv ni respaldos con datos personales (RUT, Razón Social, patentes, observaciones internas o teléfonos y correos privados de dueños o encargados).",
+    "PUBLICAR_WEB.bat aplica lista blanca estricta: bloquea automáticamente .xlsx, .csv, datos/, archivos con RUT y teléfonos o correos internos.",
     "El Excel maestro del catastro se guarda y comparte únicamente por Google Drive interno o correo institucional de la oficina.",
-    "Publicar en el sitio web solo prestadores con autorización vigente (Autoriza_Difusion_Municipal = SI); el script aplica lista blanca automática.",
+    "Publicar en el sitio web solo prestadores con autorización vigente (Autoriza_Difusion_Municipal = SI) y alojamientos con SERNATUR vigente.",
 ]
 
 GUION_PRIVACIDAD_CIERRE = (
     "Por último, recuerda la Ley veintiún mil setecientos diecinueve: "
-    "nunca subas Excel, csv, RUT ni teléfonos privados a GitHub. "
+    "PUBLICAR_WEB.bat bloquea automáticamente Excel, csv y datos privados. "
     "El catastro se comparte solo por Drive interno o correo municipal. Gracias equipo."
 )
 
@@ -807,11 +806,11 @@ def dibujar_diagrama_flujo(c, fuentes, flujo, x, y_top, w):
             ty -= 3.6 * mm
 
         c.setFillColor(c_hex(PALETA["texto_sec"]))
-        c.setFont(fuentes["regular"], 7.1)
-        lineas_d = envolver_texto(paso["detalle"], fuentes["regular"], 7.1, box_w - 6 * mm)
+        c.setFont(fuentes["regular"], 6.8)
+        lineas_d = envolver_texto(paso["detalle"], fuentes["regular"], 6.8, box_w - 5.2 * mm)
         dy = ty - 1.2 * mm
         for ln in lineas_d[:5]:
-            c.drawString(bx + 3 * mm, dy, ln)
+            c.drawString(bx + 2.6 * mm, dy, ln)
             dy -= 3.3 * mm
 
         if idx < n - 1:
@@ -985,7 +984,7 @@ def generar_pdf(rutas_anotadas, fuentes):
     c.drawString(m + 6 * mm, y_notas - 7.5 * mm, "Qué actualiza ACTUALIZAR_CATALOGO.bat automáticamente")
 
     bullets_p1 = [
-        ("Catálogo web público (web\\index.html):", "único archivo que se sube a GitHub para actualizar la página pública."),
+        ("Catálogo web público (web\\index.html):", "se publica en línea con doble clic en PUBLICAR_WEB.bat (sin entrar a GitHub web)."),
         ("PDF interactivo y carruseles (salidas\\):", "listos para enviar por WhatsApp, correo o publicar en Instagram (1080x1350 px)."),
         ("Filtro de privacidad automático:", "solo salen prestadores con Autoriza_Difusion_Municipal = SI y alojamientos con SERNATUR vigente."),
         ("Si aparece un error al ejecutar:", "cierra Excel y el PDF anterior antes de volver a hacer doble clic en ACTUALIZAR_CATALOGO.bat."),
@@ -1044,11 +1043,11 @@ def generar_pdf(rutas_anotadas, fuentes):
     c.roundRect(m, y - 22 * mm, usable_w, 22 * mm, 2.5 * mm, stroke=1, fill=1)
     c.setFillColor(c_hex(PALETA["azul_inst"]))
     c.setFont(fuentes["bold"], 8.6)
-    c.drawString(m + 4 * mm, y - 6.5 * mm, "Checklist rápido antes de subir web/index.html a GitHub:")
+    c.drawString(m + 4 * mm, y - 6.5 * mm, "Checklist rápido antes de publicar con PUBLICAR_WEB.bat:")
     c.setFillColor(c_hex(PALETA["texto"]))
     c.setFont(fuentes["regular"], 8.0)
     c.drawString(m + 4 * mm, y - 12 * mm, "- Abre VER_WEB_LOCAL.bat y confirma que los nuevos prestadores aparecen al buscarlos por nombre o sector.")
-    c.drawString(m + 4 * mm, y - 17 * mm, "- Comprueba que no aparezca ningún dato interno (RUT, patente o teléfono privado) y sube solo web/index.html.")
+    c.drawString(m + 4 * mm, y - 17 * mm, "- Comprueba que no aparezca ningún dato interno y ejecuta PUBLICAR_WEB.bat (escribe SI para confirmar).")
     c.showPage()
 
     # ---------------- PAGINA 3: LAMINA 2 (EDITOR VISUAL DE RUTAS) ----------------
@@ -1124,7 +1123,7 @@ def generar_pdf(rutas_anotadas, fuentes):
         ny -= 5.0 * mm
     c.showPage()
 
-    # ---------------- PAGINA 5: LAMINA 3B (MODAL + NUEVA RUTA) + FLUJO GITHUB WEB ----------------
+    # ---------------- PAGINA 5: LAMINA 3B (MODAL + NUEVA RUTA) + FLUJO PUBLICAR WEB ----------------
     lam3b = LAMINAS_CAPTURAS[3]
     y = dibujar_cabecera_pagina(c, fuentes, 5, total_pags, lam3b["pagina_kicker"])
     c.setFillColor(c_hex(PALETA["texto"]))
@@ -1145,7 +1144,7 @@ def generar_pdf(rutas_anotadas, fuentes):
     y = dibujar_leyenda_numerada(c, fuentes, lam3b["anotaciones"], m, y, usable_w, columnas=3)
 
     y -= 4 * mm
-    dibujar_diagrama_flujo(c, fuentes, FLUJO_GITHUB_WEB, m, y, usable_w)
+    dibujar_diagrama_flujo(c, fuentes, FLUJO_PUBLICAR_WEB, m, y, usable_w)
     c.showPage()
 
     # ---------------- PAGINA 6: LAMINA 4 (DEMO PC + 5 RUTAS) + AUDIOS + PRIVACIDAD ----------------
@@ -1182,7 +1181,7 @@ def generar_pdf(rutas_anotadas, fuentes):
     c.drawString(m + 6 * mm, y - 6.5 * mm, "Dónde guardar audios nuevos (.mp3)")
     c.setFillColor(c_hex(PALETA["texto_sec"]))
     c.setFont(fuentes["regular"], 7.9)
-    c.drawString(m + 6 * mm, y - 12.0 * mm, "- Sube los audios .mp3 en web/audios/<ruta>/ (ej. web/audios/san_antonio/) desde GitHub web.")
+    c.drawString(m + 6 * mm, y - 12.0 * mm, "- Guarda los audios .mp3 en web/audios/<ruta>/ (ej. web/audios/san_antonio/) y publica con PUBLICAR_WEB.bat.")
     c.drawString(m + 6 * mm, y - 16.8 * mm, "- Escribe esa misma ruta relativa en el campo Audio de la parada en editor_rutas.html.")
     c.drawString(m + 6 * mm, y - 21.6 * mm, "- Si una parada aún no tiene grabación, deja el campo vacío (null): se mostrará el relato escrito sin errores.")
 
@@ -1231,7 +1230,9 @@ def verificar_pdf_manual(total_pags):
         1 for p in reader.pages for a in (p.get("/Annots") or [])
         if a.get_object().get("/Subtype") == "/Link"
     )
-    assert n_links >= 5, f"Error: se esperaban enlaces clicables en portada, encontrados {n_links}."
+    assert n_links >= 4, f"Error: se esperaban enlaces clicables en portada, encontrados {n_links}."
+    for obsoleto in ("add file", "upload files", "commit changes"):
+        assert obsoleto not in texto_total.lower(), f"Error: referencia obsoleta de GitHub web ('{obsoleto}') encontrada en PDF."
     print(f"[VERIFICADO] Manual PDF auditado: {len(reader.pages)} páginas, 0 fugas de RUT, 0 emojis, {n_links} enlaces activos.")
 
 

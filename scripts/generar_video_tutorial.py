@@ -115,7 +115,7 @@ def render_slide_portada(fuentes, out_path, num_escena, total_escenas):
     items = [
         ("1", PALETA["naranja"], "Actualizar el catálogo desde Excel con ACTUALIZAR_CATALOGO.bat"),
         ("2", PALETA["cian"], "Editar circuitos, usar Trazo libre y crear nuevas rutas desde el navegador"),
-        ("3", PALETA["oliva"], "Publicar cambios en GitHub web, usar Modo demo y cuidar la privacidad (Ley 21.719)"),
+        ("3", PALETA["oliva"], "Publicar con PUBLICAR_WEB.bat, usar Modo demo y cuidar la privacidad (Ley 21.719)"),
     ]
     iy = card_y + 58
     for num, col, txt in items:
@@ -376,7 +376,7 @@ def main():
         {"id": "04_editor", "tipo": "captura", "lamina": laminas_por_id["02_editor"], "guion": laminas_por_id["02_editor"]["guion_video"]},
         {"id": "05_iniciar_nueva_ruta", "tipo": "captura", "lamina": laminas_por_id["03a_iniciar_nueva_ruta"], "guion": laminas_por_id["03a_iniciar_nueva_ruta"]["guion_video"]},
         {"id": "06_nueva_ruta_modal", "tipo": "captura", "lamina": laminas_por_id["03b_nueva_ruta_modal"], "guion": laminas_por_id["03b_nueva_ruta_modal"]["guion_video"]},
-        {"id": "07_flujo_github", "tipo": "flujo", "flujo": manual.FLUJO_GITHUB_WEB, "guion": manual.FLUJO_GITHUB_WEB["guion_video"]},
+        {"id": "07_flujo_publicar", "tipo": "flujo", "flujo": manual.FLUJO_PUBLICAR_WEB, "guion": manual.FLUJO_PUBLICAR_WEB["guion_video"]},
         {"id": "08_rutas_demo", "tipo": "captura", "lamina": laminas_por_id["04_rutas_demo"], "guion": laminas_por_id["04_rutas_demo"]["guion_video"]},
         {"id": "09_privacidad", "tipo": "privacidad", "guion": manual.GUION_PRIVACIDAD_CIERRE},
     ]

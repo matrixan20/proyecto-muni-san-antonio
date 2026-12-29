@@ -1202,7 +1202,7 @@ def generar_html(items):
 
     const urlSegura = (u) => {{
       const s = String(u ?? "").trim();
-      return /^(https?:\/\/|tel:)/i.test(s) ? s : null;
+      return /^(https?:\\/\\/|tel:)/i.test(s) ? s : null;
     }};
 
     const norm = (str) => String(str ?? "")

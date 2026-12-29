@@ -4,6 +4,9 @@ chcp 65001 >nul
 title Actualizar Catalogo Turistico - San Antonio 2026-2027
 cd /d "%~dp0"
 
+set "SIN_PUBLICAR=0"
+if /I "%~1"=="--sin-publicar" set "SIN_PUBLICAR=1"
+
 echo ============================================================
 echo   ACTUALIZADOR DE CATALOGO - OFICINA DE TURISMO SAN ANTONIO
 echo   Temporada 2026-2027
@@ -62,9 +65,29 @@ echo   - Excel optimizado     : datos\CATASTRO_PST_2026_OPTIMIZADO.xlsx (solo us
 echo.
 echo Siguiente paso recomendado:
 echo   1. Abre VER_WEB_LOCAL.bat para revisar el catalogo en tu navegador.
-echo   2. Para publicar en el sitio oficial, sube UNICAMENTE web\index.html a GitHub.
-echo      (NUNCA subas archivos .xlsx ni .csv).
+echo   2. Cuando estes conforme, usa PUBLICAR_WEB.bat para subir los cambios
+echo      a la web oficial (protegido contra datos privados y choques).
 echo.
+
+if "%SIN_PUBLICAR%"=="1" (
+    exit /b 0
+)
+
+set "RESP_PUB="
+set /p "RESP_PUB=Deseas publicar estos cambios en la web oficial ahora? [S/N]: "
+if /I "%RESP_PUB%"=="S" (
+    echo.
+    call "%~dp0PUBLICAR_WEB.bat"
+    exit /b %ERRORLEVEL%
+)
+if /I "%RESP_PUB%"=="SI" (
+    echo.
+    call "%~dp0PUBLICAR_WEB.bat"
+    exit /b %ERRORLEVEL%
+)
+
+echo.
+echo Perfecto. Cuando quieras publicar, haz doble clic en PUBLICAR_WEB.bat.
 pause
 exit /b 0
 

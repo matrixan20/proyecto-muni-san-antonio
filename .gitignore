@@ -16,6 +16,8 @@ venv/
 .DS_Store
 Thumbs.db
 ~$*
+*.lock
 salidas/manual_capturas/
 salidas/kit_difusion/
 salidas/*.mp4
+!salidas/Tutorial_Equipo_Turismo_San_Antonio_2026_2027.mp4

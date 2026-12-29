@@ -820,7 +820,7 @@
     </header>
 
     <div class="aviso-interno" id="aviso-interno" role="note">
-      Herramienta interna de edición: los cambios se guardan solo en este navegador y no alteran el sitio público. Al terminar, presiona 'Descargar rutas_datos.js' y envía el archivo al equipo para publicarlo.
+      Herramienta interna de edición: los cambios se guardan solo en este navegador y no alteran el sitio público. Al terminar, presiona 'Descargar rutas_datos.js' y haz doble clic en PUBLICAR_WEB.bat para publicarlo.
     </div>
 
     <div class="workspace">
@@ -1052,7 +1052,7 @@
       <button type="button" class="btn btn-chico" id="btn-cerrar-dlg-ayuda" aria-label="Cerrar ayuda">Cerrar</button>
     </div>
     <div class="dlg-body">
-      <p class="texto-ayuda">Flujo rápido en 4 pasos para editar circuitos y publicarlos sin VS Code.</p>
+      <p class="texto-ayuda">Flujo rápido en 4 pasos para editar circuitos y publicarlos en la web oficial sin usar VS Code.</p>
       <ol class="ayuda-lista">
         <li class="ayuda-item">
           <span class="ayuda-num">1</span>
@@ -1064,11 +1064,11 @@
         </li>
         <li class="ayuda-item">
           <span class="ayuda-num">3</span>
-          <div class="ayuda-txt"><strong>Descargar rutas_datos.js:</strong> presiona <strong>Descargar rutas_datos.js</strong> al terminar. Recuerda que el borrador automático vive solo en este navegador y no altera el sitio público.</div>
+          <div class="ayuda-txt"><strong>Descargar rutas_datos.js:</strong> presiona <strong>Descargar rutas_datos.js</strong> al terminar. El archivo se guarda en tu carpeta Descargas y el borrador local no altera aún el sitio público.</div>
         </li>
         <li class="ayuda-item">
           <span class="ayuda-num">4</span>
-          <div class="ayuda-txt"><strong>Publicar en GitHub web:</strong> sube el archivo <code>rutas_datos.js</code> a la carpeta <code>web/</code> en GitHub (<strong>Add file</strong>, <strong>Upload files</strong>, <strong>Commit changes</strong>) y espera 1 a 2 minutos.</div>
+          <div class="ayuda-txt"><strong>Publicar con PUBLICAR_WEB.bat:</strong> haz doble clic en <code>PUBLICAR_WEB.bat</code> dentro de la carpeta del proyecto. Detectará y validará tu <code>rutas_datos.js</code> descargado, te pedirá escribir <strong>SI</strong> para confirmar y actualizará la web oficial en 1 a 2 minutos.</div>
         </li>
       </ol>
     </div>
@@ -2338,7 +2338,7 @@
         estado.pendienteDescarga = false;
         actualizarIndicadorBorrador();
       }
-      mostrarEstado("Reemplaza web/rutas_datos.js con este archivo y recarga rutas.html (no ejecutes generar_trazados_rutas.py).", "ok");
+      mostrarEstado("Archivo rutas_datos.js descargado. Haz doble clic en PUBLICAR_WEB.bat en la carpeta del proyecto para cargarlo y publicarlo en la web oficial.", "ok");
     }
 
     // ================= DIALOGOS NATIVOS ACCESIBLES =================
